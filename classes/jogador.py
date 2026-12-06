@@ -1,5 +1,7 @@
 import pygame
 from constants import PONTO_INICIAL, LARGURA_JOGADOR, ALTURA_JOGADOR, VELOCIDADE_JOGADOR, SPRITESHEETS, direcoes
+from classes.colisoes.colisao import movimento_colisao
+
 
 class Jogador:
     def __init__(self, nome="Estudante", genero="neutro"):
@@ -89,9 +91,13 @@ class Jogador:
             elif event.key == pygame.K_DOWN or event.key == pygame.K_s:
                 self.y_direction = 0
 
-    def velocidade(self):
-        self.player_x += self.player_speed * self.x_direction
-        self.player_y += self.player_speed * self.y_direction
+    def velocidade(self, cenario_atual,escala):
+        self.player_x, self.player_y = movimento_colisao(
+            self.player_x, self.player_y,
+            self.player_width, self.player_height,
+            self.player_speed, self.x_direction, self.y_direction,
+            cenario_atual,escala
+        )
 
     def animacao(self):
         if self.x_direction != 0 or self.y_direction != 0:
