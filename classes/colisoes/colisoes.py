@@ -1,14 +1,14 @@
 import pygame
-from colisoes.obstaculos import OBSTACULOS
+from classes.colisoes.obstaculos import OBSTACULOS
 
-def create_player_hitbox(x, y):
+def create_player_hitbox(x, y, player_width, player_height):
     return pygame.Rect(x + 15, y + player_height - 20, player_width - 30, 20)
 
 def movimento_colisao(player_x, player_y, player_width, player_height, player_speed, x_direction, y_direction,cenario_atual):
     lista_obstaculos = OBSTACULOS.get(cenario_atual, [])
     
     player_x += player_speed * x_direction
-    hitbox = create_player_hitbox(player_x, player_y)
+    hitbox = create_player_hitbox(player_x, player_y, player_width, player_height)
     for obj in lista_obstaculos:
         if hitbox.colliderect(obj):
             if x_direction > 0: #movendo pra direita
@@ -18,7 +18,7 @@ def movimento_colisao(player_x, player_y, player_width, player_height, player_sp
             player_x = hitbox.x - 15
     
     player_y += player_speed * y_direction
-    hitbox = create_player_hitbox(player_x, player_y)
+    hitbox = create_player_hitbox(player_x, player_y, player_width, player_height)
     for obj in lista_obstaculos:
         if hitbox.colliderect(obj): 
             if y_direction > 0: #movimentação pra baixo
@@ -27,7 +27,7 @@ def movimento_colisao(player_x, player_y, player_width, player_height, player_sp
                 hitbox.top = obj.bottom
             player_y = hitbox.y - (player_height - 20)
 
-     return player_x, player_y
+    return player_x, player_y
     
 
 
