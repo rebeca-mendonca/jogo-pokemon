@@ -1,6 +1,6 @@
 import pygame
 import sys
-from constants import LARGURA, ALTURA, FPS
+from constants import LARGURA, ALTURA, FPS, PONTO_INICIAL, cenario_atual
 from classes.ui_telas import GerenciadorTelas
 from classes.jogador import Jogador
 from classes.mapa import Mapa
@@ -13,7 +13,7 @@ clock = pygame.time.Clock()
 
 ui = GerenciadorTelas()
 jogador = Jogador()
-mapa = Mapa()
+mapa= Mapa()
 estado_jogo = "TELA_INICIAL"
 
 rodando = True
@@ -33,13 +33,14 @@ while rodando:
                 #salva nome e personagem escolhidos no objeto jogador
                 jogador.nome = ui.nome_jogador
                 jogador.genero = ui.personagem_escolhido
+                jogador.carregar_sprites()
 
         elif estado_jogo == "HISTORIA_INICIAL":
             if evento.type == pygame.KEYDOWN and evento.key in (pygame.K_RETURN, pygame.K_SPACE):
-                #perso no ponto inicial
-                jogador.player_x, jogador.player_y = mapa.ponto_inicial
-                jogador.x_direction = 0
-                jogador.y_direction = 0
+                #personagem no ponto inicial
+                mapa.carregar_cenario(cenario_atual)
+                jogador.player_x, jogador.player_y = PONTO_INICIAL
+                jogador.direction = 'left'
                 estado_jogo = "MAPA"
 
         elif estado_jogo == "MAPA":
@@ -72,8 +73,8 @@ while rodando:
 
     elif estado_jogo == "MAPA":
         jogador.velocidade()
-        mapa.atualizar(jogador)
-        mapa.desenhar(tela, jogador)
+        mapa.atualizar(jogador) #limites / animacao / portas
+        mapa.desenhar(tela, jogador) #camera / desenho
 
         hud = ui.fonte_texto_caixa.render("ESC: pausa e menu", True, (255, 255, 255))
         tela.blit(hud, (20, 20))
