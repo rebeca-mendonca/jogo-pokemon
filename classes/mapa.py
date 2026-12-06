@@ -5,7 +5,7 @@ from constants import LARGURA, ALTURA
 class Mapa:
     def __init__(self):
         base_pasta = Path(__file__).resolve().parent.parent
-        caminho_mapa = base_pasta / "assets" / "imagens" / "cenarios" / "mapa_cin.jpeg"
+        caminho_mapa = base_pasta / "assets" / "imagens" / "cenarios" / "mapa_cin.png"
         caminho_folha = base_pasta / "assets" / "imagens" / "personagens" / "spritesheet_personagem_1.png"
 
         self.imagem = pygame.image.load(caminho_mapa).convert()

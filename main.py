@@ -13,7 +13,7 @@ clock = pygame.time.Clock()
 
 ui = GerenciadorTelas()
 jogador = Jogador()
-mapa= Mapa()
+mapa = Mapa()
 estado_jogo = "TELA_INICIAL"
 
 rodando = True
