@@ -1,5 +1,8 @@
 import pygame
 from constants import LARGURA, ALTURA, cenarios, cenario_atual, borda, LARGURA_JOGADOR, ALTURA_JOGADOR
+from pathlib import Path
+
+BASE_DIR = Path(__file__).resolve().parent.parent
 
 class Mapa:
     def __init__(self):
@@ -13,17 +16,15 @@ class Mapa:
     def carregar_cenario(self, cenario):
         self.cenario_atual = cenario
 
-        escala = cenarios[cenario].get('escala')
-        self.background = pygame.image.load(cenarios[cenario]['imagem']).convert_alpha()
-    
-        self.map_width = cenarios[cenario].get('MAP_WIDTH')
-        self.map_height = cenarios[cenario].get('MAP_HEIGHT')
+        self.escala = cenarios[cenario].get('escala')
+        caminho_imagem = BASE_DIR / cenarios[cenario]['imagem']
+        self.background = pygame.image.load(str(caminho_imagem)).convert_alpha()
 
-        #dimensoes proporcionais do mapa
-        self.map_width = self.background.get_width() * escala
-        self.map_height = self.background.get_height() * escala
+        # dimensoes proporcionais do mapa
+        self.map_width = self.background.get_width() * self.escala
+        self.map_height = self.background.get_height() * self.escala
 
-        #amplia o mapa sem modificar os pixels
+        # amplia o mapa sem modificar os pixels
         self.background = pygame.transform.scale(self.background, (self.map_width, self.map_height))
 
     def update_camera(self, player_x, player_y):
