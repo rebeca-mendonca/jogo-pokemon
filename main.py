@@ -72,7 +72,7 @@ while rodando:
         tela.blit(txt2, txt2.get_rect(center=(LARGURA // 2, ALTURA // 2 + 20)))
 
     elif estado_jogo == "MAPA":
-        jogador.velocidade()
+        jogador.velocidade(mapa.cenario_atual, mapa.escala) #movimento e colisão
         mapa.atualizar(jogador) #limites / animacao / portas
         mapa.desenhar(tela, jogador) #camera / desenho
 
