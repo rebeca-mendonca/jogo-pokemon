@@ -50,7 +50,7 @@ direcoes = ['down', 'right', 'up', 'left']
 
 cenario_atual = 'cin' #cenario inicial do jogo
 
-cenarios = {'cin': {'imagem': 'assets/cenarios/mapa_cin.png',
+cenarios = {'cin': {'imagem': 'assets/imagens/cenarios/mapa_cin.png',
                     'escala': 1.5, 
                     #indo para o...
                     'spawns': {'bloco_a': (600, 850), 'bloco_e': (400, 200)},
@@ -61,7 +61,7 @@ cenarios = {'cin': {'imagem': 'assets/cenarios/mapa_cin.png',
                                             'destino': 'bloco_e'}}
                 },
                 
-            'bloco_a': {'imagem': 'assets/cenarios/bloco_a.png',
+            'bloco_a': {'imagem': 'assets/imagens/cenarios/bloco_a.png',
                         'escala': 0.9,
                         #indo para o ...
                         'spawns': {'cin': (840, 680), 'grad_5': (130, 530)},
@@ -73,7 +73,7 @@ cenarios = {'cin': {'imagem': 'assets/cenarios/mapa_cin.png',
                                     'grad_5': {'desenho_porta': pygame.Rect(770, 150, 120, 30),
                                                     'destino': 'grad_5',}}},
 
-            'bloco_e': {'imagem': 'assets/cenarios/bloco_e.png',
+            'bloco_e': {'imagem': 'assets/imagens/cenarios/bloco_e.png',
                         'escala': 0.7,
                         #indo para o...
                         'spawns': {'cin': (650, 1100)},
@@ -81,7 +81,7 @@ cenarios = {'cin': {'imagem': 'assets/cenarios/mapa_cin.png',
                         'portas': {'bloco_b': {'desenho_porta': pygame.Rect(330, 140, 420, 30),
                                               'destino': 'cin',}}},
 
-            'grad_5': {'imagem': 'assets/cenarios/grad_5.png',
+            'grad_5': {'imagem': 'assets/imagens/cenarios/grad_5.png',
                        'escala': 0.75,
                        #indo para o...
                        'spawns': {'bloco_a': (750, 200)},
