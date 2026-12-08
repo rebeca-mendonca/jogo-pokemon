@@ -15,7 +15,10 @@ from utils.helpers import desenhar_texto_quebrado, desenhar_pagina_controles
 
 
 class GerenciadorTelas:
+    """Centraliza os eventos, o estado visual e o desenho das telas do jogo."""
+
     def __init__(self):
+        # Resolve os recursos a partir do projeto, independente da pasta atual.
         base_pasta = Path(__file__).resolve().parent.parent
         caminho_tela_inicial = base_pasta / "assets" / "imagens" / "cenarios" / "tela_inicial.png"
         caminho_placa = base_pasta / "assets" / "imagens" / "cenarios" / "Placa_cin.png"
@@ -25,6 +28,7 @@ class GerenciadorTelas:
 
         self.fundo_placa = pygame.image.load(caminho_placa).convert()
         self.fundo_placa = pygame.transform.scale(self.fundo_placa, (LARGURA, ALTURA))
+
 
         #fontes
         self.fonte_botao = pygame.font.Font(None, 48)
@@ -36,19 +40,25 @@ class GerenciadorTelas:
         self.fonte_tecla = pygame.font.Font(None, 18)
         self.fonte_nav = pygame.font.Font(None, 30)
 
+
         #botoes principais
         self.botao_jogar = pygame.Rect(0, 0, 220, 60)
-        self.botao_jogar.center = (LARGURA // 2, 336)
+        self.botao_jogar.center = (LARGURA // 2, 550)
 
         self.botao_voltar = pygame.Rect(LARGURA - 145, ALTURA - 42, 130, 28)
 
         self.texto_creditos = self.fonte_creditos.render("@EC2026.2", True, (0, 0, 0))
-        self.rect_creditos = self.texto_creditos.get_rect(center=(LARGURA // 2, 596))
+        self.rect_creditos = self.texto_creditos.get_rect(center=(LARGURA // 2, 700))
 
-        #caixa q fica dentro da placa
-        self.caixa_dialogo = pygame.Rect(278, 332, 404, 220)
+
+        # A caixa do guia permanece no centro; a selecao usa uma caixa mais baixa.
+        self.caixa_dialogo = pygame.Rect((LARGURA - 404) // 2, 332, 404, 220)
+        self.caixa_selecao_personagem = pygame.Rect(
+            (LARGURA - 404) // 2, 380, 404, 220
+        )
         self.tam_card = 100
         self.tam_img = 112
+
 
         #lista com os 2 personagens
         pasta_pers = base_pasta / "assets" / "imagens" / "personagens"
@@ -68,24 +78,38 @@ class GerenciadorTelas:
         self.indice_personagem = 0
         self.personagem_escolhido = None
 
+
         #2 quadrado centralizado
         self.cards_personagem = []
         larg_card = self.tam_card
         alt_card = self.tam_card
         espaco = 40
-        inicio_x = self.caixa_dialogo.left + (self.caixa_dialogo.width - (2 * larg_card + espaco)) // 2
-        y_cards = self.caixa_dialogo.top + 44
+        inicio_x = self.caixa_selecao_personagem.left + (
+            self.caixa_selecao_personagem.width - (2 * larg_card + espaco)
+        ) // 2
+        y_cards = self.caixa_selecao_personagem.top + 44
 
         for i in range(2):
             x = inicio_x + i * (larg_card + espaco)
             quadrado = pygame.Rect(x, y_cards, larg_card, alt_card)
             self.cards_personagem.append(quadrado)
 
+
         #campo de digitar o nome e botao confirmar
         self.nome_jogador = ""
         self.input_nome_ativo = True
-        self.rect_input_nome = pygame.Rect(self.caixa_dialogo.left + 20, self.caixa_dialogo.bottom - 66, 220, 32)
-        self.btn_confirmar_pers = pygame.Rect(self.caixa_dialogo.right - 144, self.caixa_dialogo.bottom - 66, 124, 32)
+        self.rect_input_nome = pygame.Rect(
+            self.caixa_selecao_personagem.left + 20,
+            self.caixa_selecao_personagem.bottom - 66,
+            220,
+            32,
+        )
+        self.btn_confirmar_pers = pygame.Rect(
+            self.caixa_selecao_personagem.right - 144,
+            self.caixa_selecao_personagem.bottom - 66,
+            124,
+            32,
+        )
 
         #botoes das setas do guia da pausa
         self.btn_voltar_pag = pygame.Rect(self.caixa_dialogo.left + 16, self.caixa_dialogo.bottom - 44, 68, 30)
@@ -93,6 +117,16 @@ class GerenciadorTelas:
 
         self.progresso_zoom = 0.0
         self.indice_guia = 0
+        self.opcoes_menu_pausa = [
+            "CINDEX",
+            "CINMON",
+            "MOCHILA",
+            "CONTROLES",
+            "SAIR",
+        ]
+        self.indice_menu_pausa = 0
+        self.mensagem_menu_pausa = ""
+        self.estado_apos_guia = "MAPA"
 
     def carregar_imagem_personagem(self, caminho):
         #precisa verificar se o arquivo existe antes de tentar abrir
@@ -105,9 +139,41 @@ class GerenciadorTelas:
         self.progresso_zoom = 0.0
         return "ZOOM_PLACA"
 
-    def abrir_guia_pausa(self):
+    def abrir_guia_pausa(self, retorno="MAPA"):
         self.indice_guia = 0
+        self.estado_apos_guia = retorno
         return "GUIA_PAUSA"
+
+    def abrir_menu_pausa(self):
+        self.indice_menu_pausa = 0
+        self.mensagem_menu_pausa = ""
+        return "MENU_PAUSA"
+
+    def eventos_menu_pausa(self, evento):
+        # Devolve a acao escolhida; o main controla as transicoes entre telas.
+        if evento.type != pygame.KEYDOWN:
+            return "MENU_PAUSA"
+
+        if evento.key in (pygame.K_UP, pygame.K_w):
+            self.indice_menu_pausa = (
+                self.indice_menu_pausa - 1
+            ) % len(self.opcoes_menu_pausa)
+            self.mensagem_menu_pausa = ""
+        elif evento.key in (pygame.K_DOWN, pygame.K_s):
+            self.indice_menu_pausa = (
+                self.indice_menu_pausa + 1
+            ) % len(self.opcoes_menu_pausa)
+            self.mensagem_menu_pausa = ""
+        elif evento.key == pygame.K_ESCAPE:
+            self.mensagem_menu_pausa = ""
+            return "MAPA"
+        elif evento.key in (pygame.K_RETURN, pygame.K_SPACE):
+            opcao = self.opcoes_menu_pausa[self.indice_menu_pausa]
+            if opcao in ("CINDEX", "CINMON", "MOCHILA", "CONTROLES", "SAIR"):
+                return opcao
+            self.mensagem_menu_pausa = f"{opcao}: ainda não disponível."
+
+        return "MENU_PAUSA"
 
     def confirmar_selecao(self):
         nome_limpo = self.nome_jogador.strip()
@@ -182,8 +248,14 @@ class GerenciadorTelas:
                 self.indice_guia -= 1
             elif (evento.key == pygame.K_RIGHT or evento.key == pygame.K_d) and self.indice_guia < ultima_pagina:
                 self.indice_guia += 1
-            elif evento.key == pygame.K_RETURN or evento.key == pygame.K_ESCAPE:
-                return "MAPA"
+            elif evento.key == pygame.K_RETURN:
+                # Enter avanca; somente na ultima pagina retorna ao menu anterior.
+                if self.indice_guia < ultima_pagina:
+                    self.indice_guia += 1
+                else:
+                    return self.estado_apos_guia
+            elif evento.key == pygame.K_ESCAPE:
+                return self.estado_apos_guia
 
         return "GUIA_PAUSA"
 
@@ -210,6 +282,7 @@ class GerenciadorTelas:
         if self.progresso_zoom > 1.0:
             self.progresso_zoom = 1.0
 
+        # suaviza o inicio e o fim da transicao.
         t = self.progresso_zoom * self.progresso_zoom * (3 - 2 * self.progresso_zoom)
 
         escala = 1.0 + 2.6 * t
@@ -232,11 +305,17 @@ class GerenciadorTelas:
     def desenhar_placa_cin(self, tela, pos_mouse):
         tela.blit(self.fundo_placa, (0, 0))
 
-        pygame.draw.rect(tela, COR_FUNDO_CAIXA, self.caixa_dialogo, border_radius=10)
-        pygame.draw.rect(tela, COR_BORDA_CAIXA, self.caixa_dialogo, width=2, border_radius=10)
+        pygame.draw.rect(tela, COR_FUNDO_CAIXA, self.caixa_selecao_personagem, border_radius=10)
+        pygame.draw.rect(tela, COR_BORDA_CAIXA, self.caixa_selecao_personagem, width=2, border_radius=10)
 
         titulo = self.fonte_titulo_caixa.render("ESCOLHA SEU PERSONAGEM", True, COR_TITULO)
-        tela.blit(titulo, titulo.get_rect(centerx=self.caixa_dialogo.centerx, top=self.caixa_dialogo.top + 12))
+        tela.blit(
+            titulo,
+            titulo.get_rect(
+                centerx=self.caixa_selecao_personagem.centerx,
+                top=self.caixa_selecao_personagem.top + 12,
+            ),
+        )
 
         for i in range(len(self.personagens)):
             pers = self.personagens[i]
@@ -260,6 +339,7 @@ class GerenciadorTelas:
 
             pygame.draw.rect(tela, cor_card, card, border_radius=6)#fundo do card
             
+            # Limita o sprite ao card mesmo quando a imagem excede suas bordas.
             tela.set_clip(card)
             if pers["sprite"] is not None:
                 tela.blit(pers["sprite"], pers["sprite"].get_rect(center=card.center))
@@ -313,7 +393,13 @@ class GerenciadorTelas:
 
         #dica no rodape da caixa
         dica = self.fonte_tecla.render("Setas/Clique: escolher | Digite o nome + ENTER", True, (165, 170, 190))
-        tela.blit(dica, dica.get_rect(centerx=self.caixa_dialogo.centerx, bottom=self.caixa_dialogo.bottom - 10))
+        tela.blit(
+            dica,
+            dica.get_rect(
+                centerx=self.caixa_selecao_personagem.centerx,
+                bottom=self.caixa_selecao_personagem.bottom - 10,
+            ),
+        )
 
         #botao voltar
         mouse_em_cima = self.botao_voltar.collidepoint(pos_mouse)
@@ -377,6 +463,66 @@ class GerenciadorTelas:
             pygame.draw.rect(tela, (220, 220, 230), self.btn_avancar_pag, width=1, border_radius=6)
             txt_a = self.fonte_nav.render(">>", True, (255, 255, 255))
             tela.blit(txt_a, txt_a.get_rect(center=self.btn_avancar_pag.center))
+            txt_enter = self.fonte_texto_caixa.render("ENTER: Avançar", True, COR_VERDE_ACAO)
+            tela.blit(
+                txt_enter,
+                txt_enter.get_rect(
+                    midright=(self.btn_avancar_pag.left - 8, self.btn_avancar_pag.centery)
+                ),
+            )
         else:
             txt_enter = self.fonte_texto_caixa.render("ENTER: Voltar", True, COR_VERDE_ACAO)
             tela.blit(txt_enter, txt_enter.get_rect(midright=(self.caixa_dialogo.right - 16, self.btn_avancar_pag.centery)))
+
+    def desenhar_menu_pausa(self, tela):
+        largura, altura = tela.get_size()
+        overlay = pygame.Surface((largura, altura), pygame.SRCALPHA)
+        overlay.fill((0, 0, 0, 115))
+        tela.blit(overlay, (0, 0))
+
+        # Dimensiona o painel pela altura da janela para manter o menu proporcional.
+        margem = max(12, round(altura * 0.05))
+        altura_painel = altura - margem * 2
+        largura_painel = min(round(altura_painel * 0.58), largura - margem * 2)
+        painel = pygame.Rect(
+            largura - largura_painel - margem,
+            margem,
+            largura_painel,
+            altura_painel,
+        )
+
+        pygame.draw.rect(tela, (95, 24, 20), painel)
+        pygame.draw.rect(tela, (225, 58, 38), painel.inflate(-6, -6))
+        pygame.draw.rect(tela, (255, 207, 89), painel.inflate(-14, -14))
+        interior = painel.inflate(-22, -22)
+        pygame.draw.rect(tela, (255, 255, 255), interior)
+
+        fonte = pygame.font.Font(None, max(20, round(42 * altura / 720)))
+        fonte_info = pygame.font.Font(None, max(16, round(22 * altura / 720)))
+        altura_linha = (interior.height - 100) // len(self.opcoes_menu_pausa)
+        inicio_y = interior.top + 28
+
+        for indice, opcao in enumerate(self.opcoes_menu_pausa):
+            centro_y = inicio_y + indice * altura_linha + altura_linha // 2
+            if indice == self.indice_menu_pausa:
+                pygame.draw.polygon(
+                    tela,
+                    (70, 70, 70),
+                    [
+                        (interior.left + 18, centro_y - 10),
+                        (interior.left + 34, centro_y),
+                        (interior.left + 18, centro_y + 10),
+                    ],
+                )
+            texto = fonte.render(opcao, False, (35, 35, 35))
+            tela.blit(texto, (interior.left + 46, centro_y - texto.get_height() // 2))
+
+        dica = self.mensagem_menu_pausa or "↑/↓: escolher   ENTER: confirmar"
+        texto_dica = fonte_info.render(dica, False, (100, 100, 100))
+        tela.blit(
+            texto_dica,
+            (
+                interior.left + 14,
+                interior.bottom - texto_dica.get_height() - 12,
+            ),
+        )
