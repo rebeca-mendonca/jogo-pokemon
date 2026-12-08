@@ -1,20 +1,310 @@
 import pygame
 import sys
+import random
+from pathlib import Path
 from constants import LARGURA, ALTURA, FPS, PONTO_INICIAL, cenario_atual
 from classes.ui_telas import GerenciadorTelas
 from classes.jogador import Jogador
 from classes.mapa import Mapa
+from dados_npc import DADOS_NPCS, DADOS_CINMONS
+from classes.dialogo import ArvoreDialogo
+from classes.entidades_npc import Personagem, verificar_proximidade, carregar_sprite_unico
+from classes.coletaveis import Coletaveis, tentativa_coletar
+from classes.maleta import Maleta, SeletorMaleta, desenhar_caixa_firered, desenhar_texto_gba
+from classes.travas import TravaHistoria
+from classes.batalha import executar_batalha, criar_cinmon, itens_mochila, especies_cinmon
 
 pygame.init()
+
+BASE_DIR = Path(__file__).resolve().parent
 
 tela = pygame.display.set_mode((LARGURA, ALTURA), pygame.SCALED)
 pygame.display.set_caption("CInMons: Destino Cinistro")
 clock = pygame.time.Clock()
 
+
+def carregar_sprite(caminho, tamanho):
+    arq = BASE_DIR / caminho
+    if not arq.exists():
+        alternativos = list(arq.parent.glob(f"{arq.stem}.*"))
+        if alternativos:
+            arq = alternativos[0]
+    img = pygame.image.load(str(arq)).convert_alpha()
+    return pygame.transform.scale(img, tamanho)
+
+
+def normalizar_especie(nome):
+    aliases = {
+        "Largatixe": "Lagartixe",
+        "Foguara": "Foguará",
+    }
+    return aliases.get(nome, nome)
+
+
 ui = GerenciadorTelas()
 jogador = Jogador()
-mapa= Mapa()
+mapa = Mapa()
 estado_jogo = "TELA_INICIAL"
+
+MAPA_W = mapa.map_width
+MAPA_H = mapa.map_height
+
+
+def pos_no_mapa(rx, ry):
+    return (int(MAPA_W * rx), int(MAPA_H * ry))
+
+
+def pos_aleatoria_estacionamento(ocupadas=()):
+    while True:
+        rx = random.uniform(0.07, 0.20)
+        ry = random.uniform(0.28, 0.74)
+        pos = pos_no_mapa(rx, ry)
+        if all(abs(pos[0] - x) > 80 or abs(pos[1] - y) > 80 for x, y in ocupadas):
+            return pos
+
+
+sprites_colisao = pygame.sprite.Group()
+sprites_personagens = pygame.sprite.Group()
+sprites_coletaveis = pygame.sprite.Group()
+sprites_travas = pygame.sprite.Group()
+sprites_dialogo = pygame.sprite.Group()
+sprites_objetos_mapa = pygame.sprite.Group()
+
+sprites_prof = carregar_sprite_unico(str(BASE_DIR / "assets/imagens/personagens/professor_byte_pixel_art.png"), (44, 66))
+
+prof_byte = Personagem(
+    pos=pos_no_mapa(0.79, 0.49),
+    sprites_direcoes=sprites_prof,
+    grupos=(),
+    direcao_inicial='baixo',
+    id_personagem='ProfByte',
+    dados_personagem=DADOS_NPCS['ProfByte']
+)
+
+maleta = Maleta(
+    pos=pos_no_mapa(0.57, 0.70),
+    img_fechada=carregar_sprite("assets/imagens/itens/maleta_fechada_pixel_art.png", (56, 56)),
+    img_aberta=carregar_sprite("assets/imagens/itens/maleta_aberta.png", (56, 56)),
+    grupos=()
+)
+
+trava = TravaHistoria(
+    pos=pos_no_mapa(0.22, 0.56),
+    superficie=pygame.Surface((44, 70), pygame.SRCALPHA),
+    grupos=(),
+    flag_necessaria='escolheu_inicial',
+    personagem_aviso=prof_byte,
+    mensagem_aviso='Ei! Venha falar comigo antes de entrar no estacionamento!'
+)
+
+pos_flormaja = pos_aleatoria_estacionamento()
+pos_furia = pos_aleatoria_estacionamento([pos_flormaja])
+
+coletaveis_por_cenario = {
+    cenario_atual: [
+        {'id': 'pocao_cin_1',   'tipo': 'pocao',   'nome': 'Poção',   'sprite': "assets/imagens/itens/pocao.png",     'tam': (32, 32), 'pos': pos_no_mapa(0.34, 0.40), 'categoria': 'item', 'nivel': 1},
+        {'id': 'cinball_cin_1', 'tipo': 'cinball', 'nome': 'CInball', 'sprite': "assets/imagens/itens/cinbaball.png", 'tam': (32, 32), 'pos': pos_no_mapa(0.70, 0.80), 'categoria': 'item', 'nivel': 1},
+        {'id': 'flormaja_cin',  'tipo': DADOS_CINMONS['Flormaja']['tipo'], 'nome': 'Flormaja', 'sprite': "assets/imagens/pokemon/maracuja_frente.png", 'tam': (48, 48), 'pos': pos_flormaja, 'categoria': 'cinmon', 'nivel': 5},
+        {'id': 'furia_cin',     'tipo': DADOS_CINMONS['Fúria']['tipo'],    'nome': 'Fúria',    'sprite': "assets/imagens/pokemon/furia.jpg.jpg",        'tam': (48, 48), 'pos': pos_furia,    'categoria': 'cinmon', 'nivel': 6},
+    ],
+    'bloco_e': [
+        {'id': 'foguara_bloco_e', 'tipo': DADOS_CINMONS['Foguara']['tipo'], 'nome': 'Foguará', 'sprite': "assets/imagens/pokemon/foguara_frente.webp", 'tam': (48, 48), 'pos': (620, 410), 'categoria': 'cinmon', 'nivel': 7},
+    ]
+}
+
+icones_iniciais = {
+    'Charcabrás': carregar_sprite("assets/imagens/pokemon/charcabras_frente.webp", (64, 64)),
+    'Teuthis':    carregar_sprite("assets/imagens/pokemon/teuthis_frente.png", (64, 64)),
+    'Lagartixe':  carregar_sprite("assets/imagens/pokemon/lagartixe_frente.png", (64, 64)),
+}
+
+arvore_dialogo = None
+dialogo_avanca_historia = False
+seletor_maleta = SeletorMaleta(icones_iniciais, ui.fonte_titulo_caixa, ui.fonte_texto_caixa)
+
+progresso = {
+    'falou_professor': False,
+    'pegou_maleta': False,
+    'entregou_maleta': False,
+    'escolheu_inicial': False,
+}
+inventario = {'cinball': 0, 'pocao': 0}
+inicial_escolhido = None
+equipe_jogador = []
+
+cenario_carregado = None
+coletados_ids = set()
+aviso_coleta = ""
+tempo_aviso = 0
+
+
+def mostrar_aviso(texto):
+    global aviso_coleta, tempo_aviso
+    aviso_coleta = texto
+    tempo_aviso = pygame.time.get_ticks()
+
+
+def sincronizar_mochila_para_batalha():
+    itens_mochila["Cinballs"]["quantidade"] = inventario['cinball']
+    itens_mochila["Pocao"]["quantidade"] = inventario['pocao']
+
+
+def sincronizar_mochila_do_combate():
+    inventario['cinball'] = itens_mochila["Cinballs"]["quantidade"]
+    inventario['pocao'] = itens_mochila["Pocao"]["quantidade"]
+
+
+def iniciar_batalha_selvagem(cinmon_sprite):
+    global rodando
+
+    if not equipe_jogador:
+        mostrar_aviso("Você precisa de um CInMon antes de batalhar!")
+        return
+
+    bloquear_jogador()
+    sincronizar_mochila_para_batalha()
+
+    especie_adv = normalizar_especie(cinmon_sprite.nome)
+    if especie_adv not in especies_cinmon:
+        mostrar_aviso(f"Espécie {especie_adv} não cadastrada na batalha!")
+        return
+
+    adversarios = [criar_cinmon(especie_adv, cinmon_sprite.nivel)]
+
+    resultado = executar_batalha(
+        tipo="selvagem",
+        adversarios=adversarios,
+        equipe_jgd=equipe_jogador,
+        inicial=inicial_escolhido,
+        tela_externa=tela,
+        relogio_externo=clock,
+    )
+
+    sincronizar_mochila_do_combate()
+
+    if resultado == "sair":
+        rodando = False
+    elif resultado in ("captura", "vitoria"):
+        if hasattr(cinmon_sprite, 'id_spawn'):
+            coletados_ids.add(cinmon_sprite.id_spawn)
+        cinmon_sprite.kill()
+        if resultado == "captura":
+            mostrar_aviso(f"{cinmon_sprite.nome} foi capturado!")
+        else:
+            mostrar_aviso(f"Você derrotou {cinmon_sprite.nome} selvagem!")
+    elif resultado == "fuga":
+        mostrar_aviso("Você fugiu da batalha!")
+    elif resultado == "derrota":
+        for c in equipe_jogador:
+            c["hp"] = c["hp_max"]
+        mostrar_aviso("Seus CInMons desmaiaram e foram recuperados!")
+
+
+def posicionar_maleta_professor():
+    maleta.abrir_maleta()
+    maleta.rect.topleft = (prof_byte.rect.left - 62, prof_byte.rect.bottom - 52)
+    maleta.hitbox = maleta.rect.inflate(-8, -12)
+    sprites_objetos_mapa.add(maleta)
+    sprites_colisao.add(maleta)
+
+
+def desenhar_com_camera(tela, grupo, mapa):
+    for sprite in grupo:
+        tela.blit(sprite.image, (sprite.rect.x - mapa.camera_x, sprite.rect.y - mapa.camera_y))
+
+
+def sincronizar_cenario(cenario):
+    global cenario_carregado
+    if cenario == cenario_carregado:
+        return
+    cenario_carregado = cenario
+
+    sprites_objetos_mapa.empty()
+    sprites_colisao.empty()
+    sprites_personagens.empty()
+    sprites_coletaveis.empty()
+    sprites_travas.empty()
+
+    if cenario == cenario_atual:
+        sprites_objetos_mapa.add(prof_byte)
+        sprites_colisao.add(prof_byte)
+        sprites_personagens.add(prof_byte)
+
+        if not progresso['pegou_maleta']:
+            sprites_objetos_mapa.add(maleta)
+            sprites_colisao.add(maleta)
+        elif progresso['entregou_maleta']:
+            posicionar_maleta_professor()
+
+        if not progresso['escolheu_inicial']:
+            sprites_objetos_mapa.add(trava)
+            sprites_colisao.add(trava)
+            sprites_travas.add(trava)
+
+    chave_normalizada = str(cenario).lower().replace(" ", "_")
+    lista_itens = coletaveis_por_cenario.get(cenario) or coletaveis_por_cenario.get(chave_normalizada, [])
+
+    for item in lista_itens:
+        if item['id'] not in coletados_ids:
+            obj = Coletaveis(
+                pos=item['pos'],
+                superficie=carregar_sprite(item['sprite'], item['tam']),
+                grupos=(sprites_objetos_mapa, sprites_coletaveis),
+                tipo=item['tipo'],
+                nome=item['nome'],
+                categoria=item['categoria'],
+                nivel=item['nivel']
+            )
+            obj.id_spawn = item['id']
+
+
+def bloquear_jogador():
+    jogador.x_direction = 0
+    jogador.y_direction = 0
+
+
+def criar_dialogo(personagem, falas_personalizadas=None, avancar_historia=False):
+    global arvore_dialogo, dialogo_avanca_historia
+    if not arvore_dialogo:
+        bloquear_jogador()
+        dialogo_avanca_historia = avancar_historia
+        arvore_dialogo = ArvoreDialogo(
+            personagem=personagem,
+            grupo_dialogo=sprites_dialogo,
+            fonte=ui.fonte_texto_caixa,
+            fim_dialogo=encerrar_dialogo,
+            pegou_maleta=progresso['pegou_maleta'],
+            falas_personalizadas=falas_personalizadas
+        )
+
+
+def encerrar_dialogo(personagem):
+    global arvore_dialogo, dialogo_avanca_historia
+    arvore_dialogo = None
+    deve_avancar = dialogo_avanca_historia
+    dialogo_avanca_historia = False
+
+    if deve_avancar and getattr(personagem, 'id_personagem', None) == 'ProfByte':
+        if not progresso['falou_professor']:
+            progresso['falou_professor'] = True
+        elif progresso['pegou_maleta'] and not progresso['entregou_maleta']:
+            progresso['entregou_maleta'] = True
+            posicionar_maleta_professor()
+            bloquear_jogador()
+            seletor_maleta.aberto = True
+
+
+def tratar_colisao_trava(sprite):
+    if isinstance(sprite, TravaHistoria):
+        bloquear_jogador()
+        if not progresso['falou_professor']:
+            aviso_trava = "Ei! Venha falar comigo antes de entrar no estacionamento!"
+        elif not progresso['pegou_maleta']:
+            aviso_trava = "Pegue a minha maleta perto da entrada antes de ir por aí!"
+        else:
+            aviso_trava = "Traga a maleta aqui para mim para escolher seu CInMon!"
+        criar_dialogo(sprite.personagem_aviso, falas_personalizadas=[aviso_trava], avancar_historia=False)
+
 
 rodando = True
 while rodando:
@@ -30,30 +320,125 @@ while rodando:
         elif estado_jogo == "PLACA_CIN":
             estado_jogo = ui.eventos_placa_cin(evento)
             if estado_jogo == "HISTORIA_INICIAL":
-                #salva nome e personagem escolhidos no objeto jogador
                 jogador.nome = ui.nome_jogador
                 jogador.genero = ui.personagem_escolhido
                 jogador.carregar_sprites()
 
         elif estado_jogo == "HISTORIA_INICIAL":
             if evento.type == pygame.KEYDOWN and evento.key in (pygame.K_RETURN, pygame.K_SPACE):
-                #personagem no ponto inicial
                 mapa.carregar_cenario(cenario_atual)
+                sincronizar_cenario(mapa.cenario_atual)
                 jogador.player_x, jogador.player_y = PONTO_INICIAL
                 jogador.direction = 'left'
                 estado_jogo = "MAPA"
 
         elif estado_jogo == "MAPA":
-            jogador.movimento(evento)
-            if evento.type == pygame.KEYDOWN and evento.key == pygame.K_ESCAPE:
-                jogador.x_direction = 0#zera o movimento p nao sair andando sozinha quando voltar da pausa
-                jogador.y_direction = 0
-                estado_jogo = ui.abrir_guia_pausa()
+            if arvore_dialogo:
+                if evento.type == pygame.KEYDOWN and evento.key == pygame.K_SPACE:
+                    arvore_dialogo.avancar()
+
+            elif seletor_maleta.aberto:
+                if evento.type == pygame.KEYDOWN:
+                    if evento.key in (pygame.K_LEFT, pygame.K_a):
+                        seletor_maleta.navegar(-1)
+                    elif evento.key in (pygame.K_RIGHT, pygame.K_d):
+                        seletor_maleta.navegar(1)
+                    elif evento.key == pygame.K_SPACE:
+                        escolhido = normalizar_especie(seletor_maleta.confirmar())
+                        inicial_escolhido = escolhido
+                        equipe_jogador = [criar_cinmon(escolhido, 5)]
+
+                        progresso['escolheu_inicial'] = True
+                        inventario['cinball'] += 5
+                        sincronizar_mochila_para_batalha()
+
+                        for item_trava in list(sprites_travas):
+                            if progresso.get(item_trava.flag_necessaria):
+                                item_trava.liberar()
+
+                        criar_dialogo(
+                            prof_byte,
+                            falas_personalizadas=[
+                                f"Ótima escolha! {escolhido} agora é seu parceiro. Tome 5 CInballs para começar!"
+                            ],
+                            avancar_historia=False
+                        )
+
+            else:
+                jogador.movimento(evento)
+
+                if evento.type == pygame.KEYDOWN and evento.key == pygame.K_ESCAPE:
+                    bloquear_jogador()
+                    estado_jogo = ui.abrir_guia_pausa()
+
+                if evento.type == pygame.KEYDOWN and evento.key == pygame.K_SPACE:
+                    rect_jogador = pygame.Rect(jogador.player_x, jogador.player_y, jogador.player_width, jogador.player_height)
+                    interagiu = False
+
+                    for personagem in sprites_personagens:
+                        if verificar_proximidade(90, rect_jogador, personagem):
+                            personagem.virar_para(rect_jogador.center)
+                            if getattr(personagem, 'id_personagem', None) == 'ProfByte':
+                                if not progresso['falou_professor']:
+                                    criar_dialogo(personagem, avancar_historia=True)
+                                elif not progresso['pegou_maleta']:
+                                    criar_dialogo(
+                                        personagem,
+                                        falas_personalizadas=["A minha maleta está logo ali perto da entrada. Pode buscá-la para mim?"],
+                                        avancar_historia=False
+                                    )
+                                elif not progresso['entregou_maleta']:
+                                    criar_dialogo(personagem, avancar_historia=True)
+                                else:
+                                    criar_dialogo(
+                                        personagem,
+                                        falas_personalizadas=["Cuide bem do seu CInMon e boa sorte explorando o CIn!"],
+                                        avancar_historia=False
+                                    )
+                            else:
+                                criar_dialogo(personagem, avancar_historia=False)
+                            interagiu = True
+                            break
+
+                    if not interagiu and maleta in sprites_objetos_mapa and verificar_proximidade(85, rect_jogador, maleta):
+                        if not progresso['falou_professor']:
+                            criar_dialogo(
+                                prof_byte,
+                                falas_personalizadas=["Essa maleta parece ser do Prof. Byte. Fale com ele primeiro!"],
+                                avancar_historia=False
+                            )
+                        elif not progresso['pegou_maleta']:
+                            progresso['pegou_maleta'] = True
+                            maleta.kill()
+                            mostrar_aviso("Você pegou a maleta! Leve-a até o Prof. Byte.")
+                        interagiu = True
+
+                    if not interagiu:
+                        cinmon_proximo = next(
+                            (
+                                item for item in sprites_coletaveis
+                                if getattr(item, 'categoria', '') == 'cinmon' and verificar_proximidade(65, rect_jogador, item)
+                            ),
+                            None
+                        )
+                        if cinmon_proximo:
+                            iniciar_batalha_selvagem(cinmon_proximo)
+                        else:
+                            itens_chao = pygame.sprite.Group(
+                                item for item in sprites_coletaveis if getattr(item, 'categoria', '') != 'cinmon'
+                            )
+                            antes_vivos = list(itens_chao)
+                            mensagem = tentativa_coletar(rect_jogador, itens_chao, inventario, {})
+                            for item_sprite in antes_vivos:
+                                if not item_sprite.alive() and hasattr(item_sprite, 'id_spawn'):
+                                    coletados_ids.add(item_sprite.id_spawn)
+                            if mensagem:
+                                sincronizar_mochila_para_batalha()
+                                mostrar_aviso(mensagem)
 
         elif estado_jogo == "GUIA_PAUSA":
             estado_jogo = ui.eventos_guia_pausa(evento)
 
-    #desenho das telas
     if estado_jogo == "TELA_INICIAL":
         ui.desenhar_tela_inicial(tela, pos_mouse)
 
@@ -63,7 +448,6 @@ while rodando:
     elif estado_jogo == "PLACA_CIN":
         ui.desenhar_placa_cin(tela, pos_mouse)
 
-    #historia e mapa provisorios, até a amanda e a lara acrescentarem, quero apenas testar o confirmar e a pausa
     elif estado_jogo == "HISTORIA_INICIAL":
         tela.fill((20, 22, 32))
         txt1 = ui.fonte_titulo_caixa.render(f"Bem-vindo(a) ao CIn, {jogador.nome}!", True, (255, 220, 110))
@@ -72,12 +456,53 @@ while rodando:
         tela.blit(txt2, txt2.get_rect(center=(LARGURA // 2, ALTURA // 2 + 20)))
 
     elif estado_jogo == "MAPA":
-        jogador.velocidade(mapa.cenario_atual, mapa.escala) #movimento e colisão
-        mapa.atualizar(jogador) #limites / animacao / portas
-        mapa.desenhar(tela, jogador) #camera / desenho
+        pos_anterior_x, pos_anterior_y = jogador.player_x, jogador.player_y
 
-        hud = ui.fonte_texto_caixa.render("ESC: pausa e menu", True, (255, 255, 255))
-        tela.blit(hud, (20, 20))
+        if not arvore_dialogo and not seletor_maleta.aberto:
+            jogador.velocidade(mapa.cenario_atual, mapa.escala)
+            novo_x, novo_y = jogador.player_x, jogador.player_y
+            rect_anterior = pygame.Rect(pos_anterior_x, pos_anterior_y, jogador.player_width, jogador.player_height)
+
+            rect_x = pygame.Rect(novo_x, pos_anterior_y, jogador.player_width, jogador.player_height)
+            for sprite in sprites_colisao:
+                if rect_x.colliderect(sprite.hitbox) and not rect_anterior.colliderect(sprite.hitbox):
+                    jogador.player_x = pos_anterior_x
+                    tratar_colisao_trava(sprite)
+                    break
+
+            rect_y = pygame.Rect(jogador.player_x, novo_y, jogador.player_width, jogador.player_height)
+            for sprite in sprites_colisao:
+                if rect_y.colliderect(sprite.hitbox) and not rect_anterior.colliderect(sprite.hitbox):
+                    jogador.player_y = pos_anterior_y
+                    tratar_colisao_trava(sprite)
+                    break
+
+            rect_atual = pygame.Rect(jogador.player_x, jogador.player_y, jogador.player_width, jogador.player_height)
+            for item in list(sprites_coletaveis):
+                if getattr(item, 'categoria', '') == 'cinmon' and rect_atual.colliderect(item.rect):
+                    iniciar_batalha_selvagem(item)
+                    break
+
+        mapa.atualizar(jogador)
+        sincronizar_cenario(mapa.cenario_atual)
+        mapa.desenhar(tela, jogador)
+
+        desenhar_com_camera(tela, sprites_objetos_mapa, mapa)
+        sprites_dialogo.draw(tela)
+
+        nomes_equipe = ", ".join(f"{c['especie']} Nv.{c['nivel']}" for c in equipe_jogador) if equipe_jogador else "Nenhum"
+        texto_hud = f"EQUIPE: {nomes_equipe}   |   CInballs: {inventario['cinball']}   Poções: {inventario['pocao']}"
+        largura_hud = ui.fonte_texto_caixa.size(texto_hud)[0] + 36
+        caixa_hud = pygame.Rect(16, 16, largura_hud, 44)
+        desenhar_caixa_firered(tela, caixa_hud, cor_borda=(72, 136, 192))
+        desenhar_texto_gba(tela, ui.fonte_texto_caixa, texto_hud, (caixa_hud.left + 18, caixa_hud.top + 11))
+
+        if aviso_coleta and pygame.time.get_ticks() - tempo_aviso < 2500:
+            caixa_aviso = pygame.Rect(40, ALTURA - 110, LARGURA - 80, 82)
+            desenhar_caixa_firered(tela, caixa_aviso)
+            desenhar_texto_gba(tela, ui.fonte_texto_caixa, aviso_coleta, (caixa_aviso.left + 24, caixa_aviso.top + 26))
+
+        seletor_maleta.desenhar(tela)
 
     elif estado_jogo == "GUIA_PAUSA":
         mapa.desenhar(tela, jogador)
