@@ -104,18 +104,18 @@ coletaveis_por_cenario = {
     cenario_atual: [
         {'id': 'pocao_cin_1',   'tipo': 'pocao',   'nome': 'Poção',   'sprite': "assets/imagens/itens/pocao.png",     'tam': (32, 32), 'pos': pos_no_mapa(0.34, 0.40), 'categoria': 'item', 'nivel': 1},
         {'id': 'cinball_cin_1', 'tipo': 'cinball', 'nome': 'CInball', 'sprite': "assets/imagens/itens/cinbaball.png", 'tam': (32, 32), 'pos': pos_no_mapa(0.70, 0.80), 'categoria': 'item', 'nivel': 1},
-        {'id': 'flormaja_cin',  'tipo': DADOS_CINMONS['Flormaja']['tipo'], 'nome': 'Flormaja', 'sprite': "assets/imagens/pokemon/maracuja_frente.png", 'tam': (48, 48), 'pos': pos_flormaja, 'categoria': 'cinmon', 'nivel': 5},
-        {'id': 'furia_cin',     'tipo': DADOS_CINMONS['Fúria']['tipo'],    'nome': 'Fúria',    'sprite': "assets/imagens/pokemon/furia.jpg.jpg",        'tam': (48, 48), 'pos': pos_furia,    'categoria': 'cinmon', 'nivel': 6},
+        {'id': 'flormaja_cin',  'tipo': DADOS_CINMONS['Flormaja']['tipo'], 'nome': 'Flormaja', 'sprite': "assets/imagens/cinmons/flormaja_frente.png", 'tam': (48, 48), 'pos': pos_flormaja, 'categoria': 'cinmon', 'nivel': 5},
+        {'id': 'furia_cin',     'tipo': DADOS_CINMONS['Fúria']['tipo'],    'nome': 'Fúria',    'sprite': "assets/imagens/cinmons/furia_frente.png",  'tam': (48, 48), 'pos': pos_furia,    'categoria': 'cinmon', 'nivel': 6},
     ],
     'bloco_e': [
-        {'id': 'foguara_bloco_e', 'tipo': DADOS_CINMONS['Foguara']['tipo'], 'nome': 'Foguará', 'sprite': "assets/imagens/pokemon/foguara_frente.webp", 'tam': (48, 48), 'pos': (620, 410), 'categoria': 'cinmon', 'nivel': 7},
+        {'id': 'foguara_bloco_e', 'tipo': DADOS_CINMONS['Foguara']['tipo'], 'nome': 'Foguará', 'sprite': "assets/imagens/cinmons/foguara_frente.png", 'tam': (48, 48), 'pos': (620, 410), 'categoria': 'cinmon', 'nivel': 7},
     ]
 }
 
 icones_iniciais = {
-    'Charcabrás': carregar_sprite("assets/imagens/pokemon/charcabras_frente.webp", (64, 64)),
-    'Teuthis':    carregar_sprite("assets/imagens/pokemon/teuthis_frente.png", (64, 64)),
-    'Lagartixe':  carregar_sprite("assets/imagens/pokemon/lagartixe_frente.png", (64, 64)),
+    'Charcabrás': carregar_sprite("assets/imagens/cinmons/charcabras_frente.png", (64, 64)),
+    'Teuthis':    carregar_sprite("assets/imagens/cinmons/teuthis_frente.png", (64, 64)),
+    'Lagartixe':  carregar_sprite("assets/imagens/cinmons/lagartixe_frente.png", (64, 64)),
 }
 
 arvore_dialogo = None
