@@ -6,7 +6,7 @@ from constants import LARGURA, ALTURA, FPS, PONTO_INICIAL, cenario_atual
 from classes.ui_telas import GerenciadorTelas
 from classes.jogador import Jogador
 from classes.mapa import Mapa
-from dados_npc import DADOS_NPCS, DADOS_CINMONS
+from classes.dados_npc import DADOS_NPCS, DADOS_CINMONS
 from classes.dialogo import ArvoreDialogo
 from classes.entidades_npc import Personagem, verificar_proximidade, carregar_sprite_unico
 from classes.coletaveis import Coletaveis, tentativa_coletar
