@@ -1,0 +1,21 @@
+{
+  "inicial_escolhido": "Charcabrás",
+  "equipe_jogador": [
+    {
+      "especie": "Charcabrás",
+      "nivel": 5,
+      "xp": 0.0,
+      "hp_max": 30,
+      "hp": 30,
+      "qr_ataques": [
+        25,
+        20
+      ]
+    }
+  ],
+  "pc_cinmons": [],
+  "itens_mochila": {
+    "Pocao": 0,
+    "Cinballs": 6
+  }
+}
