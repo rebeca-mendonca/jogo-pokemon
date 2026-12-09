@@ -1,7 +1,4 @@
 import pygame
-<<<<<<< Updated upstream
-from pathlib import Path
-=======
 import os
 import random
 import sys
@@ -11,7 +8,6 @@ if PASTA_PROJETO not in sys.path:
     sys.path.insert(0, PASTA_PROJETO)
 
 from inventario import carregar_inventario, salvar_inventario
->>>>>>> Stashed changes
 
 pygame.init()
 print("CINMON INICIOU!")
@@ -46,7 +42,6 @@ pygame.display.set_caption("CINMON")
 
 relogio = pygame.time.Clock()
 
-<<<<<<< Updated upstream
 rodando = True
 
 #hp
@@ -60,13 +55,163 @@ charcara_hp_max = 97
 brasa_qr = 25
 brasa_qr_max = 25
 
-def cor_hp(hp, hp_max):
-    porcentagem = hp / hp_max
+def carregar_img(caminho, tamanho):
+    return pygame.transform.scale(
+        pygame.image.load(os.path.join(PASTA_IMG, caminho)).convert_alpha(),
+        tamanho,
+    )
 
-    if porcentagem > 0.5:
-        return (40, 190, 60)  # Verde
-    elif porcentagem > 0.2:
-        return (230, 190, 30)  # Amarelo
+def carregar_recursos():
+    global _recursos_carregados
+    global fundo, mochila, barra_status_adv, barra_status_jgd
+    global interface_batalha, caixa_ataques, tela_cinmon
+    global pocao_img, cinball_img
+    global fonte, fonte_media, fonte_pequena, textos_opcoes
+
+    if _recursos_carregados:
+        return
+
+    fundo = carregar_img("background/background_batalha.png", (LARGURA, ALTURA))
+    mochila = carregar_img("background/mochila.webp", (LARGURA, ALTURA))
+    barra_status_adv = carregar_img("background/barras_status_adv.png", (500, 200))
+    barra_status_jgd = carregar_img("background/barras_status_jgd.png", (550, 200))
+    interface_batalha = carregar_img("background/interface_batalha.png", (LARGURA, 450))
+    caixa_ataques = carregar_img("background/caixa_ataques.png", (990, 380))
+    tela_cinmon = carregar_img("background/tela_cinmon.png", (LARGURA, ALTURA))
+    pocao_img = carregar_img("itens/pocao.png", (100, 100))
+    cinball_img = carregar_img("itens/cinbaball.png", (100, 100))
+
+    itens_mochila["Pocao"]["sprite"] = pocao_img
+    itens_mochila["Cinballs"]["sprite"] = cinball_img
+
+    for dados in especies_cinmon.values():
+        dados["sprite_jogador"] = carregar_img(
+            f"cinmons/{dados['arq']}_tras.png", (dados["tam_jgd"], dados["tam_jgd"])
+        )
+        dados["sprite_adversario"] = carregar_img(
+            f"cinmons/{dados['arq']}_frente.png", (dados["tam_adv"], dados["tam_adv"])
+        )
+
+    fonte = pygame.font.Font(None, 40)
+    fonte_media = pygame.font.Font(None, 32)
+    fonte_pequena = pygame.font.Font(None, 26)
+    textos_opcoes = [fonte.render(op, True, (0, 0, 0)) for op in ["LUTAR", "MOCHILA", "CINMON", "FUGIR"]]
+
+    _recursos_carregados = True
+
+# --- 3. FUNÇÕES AUXILIARES ---
+def cor_hp(hp, hp_max):
+    pct = hp / hp_max if hp_max > 0 else 0
+    if pct > 0.5:
+        return (40, 190, 60)
+    if pct > 0.2:
+        return (230, 190, 30)
+    return (210, 40, 40)
+
+def efeito_derrota(sprite, tempo):
+    sprite = sprite.copy()
+    sprite.fill((214, 222, 226), special_flags=pygame.BLEND_RGB_MAX)
+    if tempo > duracao_branco:
+        progresso = (tempo - duracao_branco) / duracao_desaparecimento
+        sprite.set_alpha(max(0, int(255 * (1 - progresso))))
+    return sprite
+
+def tingir_branco(sprite, intensidade):
+    surf = sprite.copy()
+    valor = max(0, min(255, int(255 * intensidade)))
+    if valor > 0:
+        branco = pygame.Surface(surf.get_size(), pygame.SRCALPHA)
+        branco.fill((valor, valor, valor, 0))
+        surf.blit(branco, (0, 0), special_flags=pygame.BLEND_RGB_ADD)
+    return surf
+
+def ataques_disponiveis(especie, nivel):
+    return [
+        d for niv, d in sorted(especies_cinmon[especie]["ataques_aprendidos"].items())
+        if nivel >= niv
+    ]
+
+def chance_fugir(niv_jgd, niv_adv):
+    return max(10, min(90, 50 + (niv_jgd - niv_adv) * 2))
+
+def criar_cinmon(especie, nivel, xp=0.0):
+    hp = round(especies_cinmon[especie]["hp_base"] + 3 * nivel)
+    dados = ataques_disponiveis(especie, nivel)
+    return {
+        "especie": especie,
+        "nivel": nivel,
+        "xp": float(xp),
+        "hp_max": hp,
+        "hp": hp,
+        "qr_ataques": [a["QR_max"] for a in dados],
+    }
+
+def sincronizar_qr(cinmon):
+    cinmon.setdefault("xp", 0.0)
+    dados = ataques_disponiveis(cinmon["especie"], cinmon["nivel"])
+    if "qr_ataques" not in cinmon:
+        cinmon["qr_ataques"] = [a["QR_max"] for a in dados]
+    while len(cinmon["qr_ataques"]) < len(dados):
+        cinmon["qr_ataques"].append(dados[len(cinmon["qr_ataques"])]["QR_max"])
+    cinmon["qr_ataques"] = cinmon["qr_ataques"][:len(dados)]
+
+def desenhar_texto(texto, pos, cor=(0, 0, 0), f=None):
+    usada = f if f is not None else fonte
+    tela.blit(usada.render(texto, True, cor), pos)
+
+def desenhar_seta(x, y, cor=(0, 0, 0)):
+    pygame.draw.polygon(tela, cor, [(x, y), (x + 12, y + 7), (x, y + 14)])
+
+def desenhar_barra_hp(hp, hp_max, x, y, largura, altura):
+    proporcao = max(0, min(1, hp / hp_max)) if hp_max > 0 else 0
+    pygame.draw.rect(tela, cor_hp(hp, hp_max), (x, y, int(largura * proporcao), altura))
+
+def desenhar_barra_xp(xp, x, y, largura, altura):
+    proporcao = max(0.0, min(1.0, xp))
+    pygame.draw.rect(tela, (35, 45, 70), (x, y, largura, altura))
+    pygame.draw.rect(tela, (65, 195, 255), (x, y, int(largura * proporcao), altura))
+    pygame.draw.rect(tela, (20, 20, 30), (x, y, largura, altura), 1)
+
+# --- 4. EQUIPES (JOGADOR, SELVAGENS E TREINADORES) ---
+def criar_equipe_jogador_padrao(inicial="Charcará"):
+    return [
+        criar_cinmon(inicial, 5),
+    ]
+
+def criar_equipe_selvagem(nivel_ref=5):
+    nivel_base = max(1, nivel_ref + random.randint(-2, 1))
+    nivel_min_evolucao = {evo: niv for evo, niv in EVOLUCOES.values()}
+
+    especies_validas = [
+        especie for especie in especies_cinmon
+        if nivel_base >= nivel_min_evolucao.get(especie, 1)
+    ]
+
+    especie_selvagem = random.choice(especies_validas)
+    return [criar_cinmon(especie_selvagem, nivel_base)]
+
+def criar_equipe_raissa():
+    # Treinadora tipo Água não muito difícil
+    return [
+        criar_cinmon("Fúria", 6),
+        criar_cinmon("Teuthis", 8),
+    ]
+
+def criar_equipe_lyoda(inicial):
+    # Tipo da equipe do Professor Lyoda depende do inicial escolhido pelo jogador
+    tipo_inicial = especies_cinmon[inicial]["tipo"]
+    if tipo_inicial == "Grama":
+        return [
+            criar_cinmon("Foguará", 18),
+            criar_cinmon("Charcará", 20),
+            criar_cinmon("Charcabrás", 22),
+        ]
+    elif tipo_inicial == "Água":
+        return [
+            criar_cinmon("Flormaja", 18),
+            criar_cinmon("Lagartixe", 20),
+            criar_cinmon("Teiu", 22),
+        ]
     else:
         return (210, 40, 40)  # Vermelho
 
@@ -87,7 +232,6 @@ for opcao in opcoes:
     textos_opcoes.append(texto_opcao)
 
 selecao = 0
-=======
 PASTA_IMG = os.path.join(PASTA_PROJETO, "assets", "imagens")
 
 def carregar_img(caminho, tamanho):
@@ -255,7 +399,6 @@ itens_mochila = {
         "descricao": ["Usada para tentar capturar", "CinMons selvagens."],
     },
 }
->>>>>>> Stashed changes
 
 while rodando:
     for evento in pygame.event.get():
@@ -273,15 +416,6 @@ while rodando:
             if evento.key == pygame.K_s:
                 selecao = min(3, selecao + 2)
 
-<<<<<<< Updated upstream
-            if evento.key == pygame.K_w:
-                selecao = max(0, selecao - 2)
-
-            #ataques
-            if evento.key == pygame.K_1 and brasa_qr > 0:
-                vampteuth_hp = max(0, vampteuth_hp - 15)
-                brasa_qr -= 1
-=======
                 if evento.key == pygame.K_RETURN:
                     if selecao_mochila == 0:
                         if itens_mochila["Pocao"]["quantidade"] <= 0:
@@ -324,7 +458,6 @@ while rodando:
                                 mensagem_batalha = "O CinMon escapou da Cinball!"
                                 etapa_batalha = "esperando_jogador"
                                 tela_atual = "mensagem"
->>>>>>> Stashed changes
 
     tela.blit(fundo, (0, 0))
     largura_hp = 140 * (vampteuth_hp / vampteuth_hp_max)
@@ -359,9 +492,6 @@ while rodando:
         (760, 488)   # FUGIR
         ]
 
-<<<<<<< Updated upstream
-    x, y = posicoes_seta[selecao]
-=======
     elif etapa_batalha == "ataque_adversario" and pygame.time.get_ticks() - tempo_mensagem >= 1000:
         cinmon_jogador["hp"] = max(0, cinmon_jogador["hp"] - dano_adversario[ataque_escolhido])
         if cinmon_jogador["hp"] == 0:
@@ -447,7 +577,6 @@ while rodando:
                 desenhar_texto(mensagem_batalha, (40, 425), (255, 255, 255))
                 if tela_atual == "mensagem":
                     desenhar_texto("ENTER: CONTINUAR", (700, 500), (255, 255, 255))
->>>>>>> Stashed changes
 
     pygame.draw.polygon(tela, (0, 0, 0), [
         (x, y),
