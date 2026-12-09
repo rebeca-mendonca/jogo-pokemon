@@ -17,6 +17,7 @@ from classes.travas import TravaHistoria
 from classes.mochila import Mochila
 from classes.cindex import Pokedex
 from classes.equipe_cinmon import TelaEquipeCinmon
+from classes.npc import Npc
 
 
 pygame.init()
@@ -135,6 +136,38 @@ prof_byte = Personagem(
     direcao_inicial='baixo',
     id_personagem='ProfByte',
     dados_personagem=DADOS_NPCS['ProfByte']
+)
+
+npc_bloco_a = Npc(
+    id_personagem='NpcBlocoA', 
+    dados_personagem=DADOS_NPCS['NpcBlocoA'],
+    nome='npc_1.png',
+    posicao=(388,440))
+
+npc_estacionamento = Npc(
+    id_personagem='NpcEstacionamento', 
+    dados_personagem=DADOS_NPCS['NpcEstacionamento'],
+    nome='npc_2.png',
+    posicao=(309,618))
+
+npc_grad_5 = Npc(
+    id_personagem='NpcGrad5',
+    dados_personagem=DADOS_NPCS['NpcGrad5'],
+    nome='npc_3.png',
+    posicao=(106,568))
+
+npc_entrada_blovco_e = Npc(
+    id_personagem='NpcEntrabaBlocoE',
+    dados_personagem=DADOS_NPCS['NpcEntrabaBlocoE'],
+    nome='npc_4.png',
+    posicao=(375*1.5,779*1.5)
+)
+
+npc_dentro_bloco_e = Npc(
+    id_personagem='NpcBlocoE',
+    dados_personagem=DADOS_NPCS,
+    nome='npc_5.png',
+    posicao=(1133*1.5,488*1.5)
 )
 
 maleta = Maleta(
@@ -299,9 +332,9 @@ def sincronizar_cenario(cenario):
     sprites_travas.empty()
 
     if cenario == cenario_atual:
-        sprites_objetos_mapa.add(prof_byte)
-        sprites_colisao.add(prof_byte)
-        sprites_personagens.add(prof_byte)
+        sprites_objetos_mapa.add(prof_byte,npc_estacionamento,npc_entrada_blovco_e)
+        sprites_colisao.add(prof_byte,npc_estacionamento,npc_entrada_blovco_e)
+        sprites_personagens.add(prof_byte,npc_estacionamento,npc_entrada_blovco_e)
 
         if not progresso['pegou_maleta']:
             sprites_objetos_mapa.add(maleta)
@@ -313,6 +346,21 @@ def sincronizar_cenario(cenario):
             sprites_objetos_mapa.add(trava)
             sprites_colisao.add(trava)
             sprites_travas.add(trava)
+
+    elif cenario == "bloco_a":
+        sprites_objetos_mapa.add(npc_bloco_a)
+        sprites_colisao.add(npc_bloco_a)
+        sprites_personagens.add(npc_bloco_a)
+
+    elif cenario == "grad_5":
+        sprites_objetos_mapa.add(npc_grad_5)
+        sprites_colisao.add(npc_grad_5)
+        sprites_personagens.add(npc_grad_5)
+
+    elif cenario == "bloco_e":
+        sprites_objetos_mapa.add(npc_dentro_bloco_e)
+        sprites_colisao.add(npc_dentro_bloco_e)
+        sprites_personagens.add(npc_dentro_bloco_e)
 
     chave_normalizada = str(cenario).lower().replace(" ", "_")
     lista_itens = coletaveis_por_cenario.get(cenario) or coletaveis_por_cenario.get(chave_normalizada, [])
