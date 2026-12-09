@@ -1,12 +1,17 @@
-@ -1,94 +1,59 @@
 import pygame
 import os
 import json
 import random
+import sys
 
 LARGURA, ALTURA = 970, 550
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+if not __package__:
+    raiz_projeto = os.path.dirname(BASE_DIR)
+    if raiz_projeto not in sys.path:
+        sys.path.insert(0, raiz_projeto)
+
 SAVE_PATH = os.path.join(BASE_DIR, "save_cinmon.json")
 PASTA_IMG = os.path.join(os.path.dirname(BASE_DIR), "assets", "imagens")
 
@@ -85,15 +90,157 @@ especies_cinmon = {
 _recursos_carregados = False
 tela = None
 
-fundo = mochila = barra_status_adv = barra_status_jgd = None
-interface_batalha = caixa_ataques = tela_cinmon = None
-pocao_img = cinball_img = None
+fundo = barra_status_adv = barra_status_jgd = None
+interface_batalha = caixa_ataques = None
 fonte = fonte_media = fonte_pequena = None
 textos_opcoes = []
 
 def carregar_img(caminho, tamanho):
     return pygame.transform.scale(
-@ -248,233 +213,134 @@ def criar_equipe_lyoda(inicial):
+        pygame.image.load(os.path.join(PASTA_IMG, caminho)).convert_alpha(),
+        tamanho,
+    )
+
+def carregar_recursos():
+    global _recursos_carregados
+    global fundo, barra_status_adv, barra_status_jgd
+    global interface_batalha, caixa_ataques
+    global fonte, fonte_media, fonte_pequena, textos_opcoes
+
+    if _recursos_carregados:
+        return
+
+    fundo = carregar_img("background/background_batalha.png", (LARGURA, ALTURA))
+    barra_status_adv = carregar_img("background/barras_status_adv.png", (500, 200))
+    barra_status_jgd = carregar_img("background/barras_status_jgd.png", (550, 200))
+    interface_batalha = carregar_img("background/interface_batalha.png", (LARGURA, 450))
+    caixa_ataques = carregar_img("background/caixa_ataques.png", (990, 380))
+    for dados in especies_cinmon.values():
+        dados["sprite_jogador"] = carregar_img(
+            f"cinmons/{dados['arq']}_tras.png", (dados["tam_jgd"], dados["tam_jgd"])
+        )
+        dados["sprite_adversario"] = carregar_img(
+            f"cinmons/{dados['arq']}_frente.png", (dados["tam_adv"], dados["tam_adv"])
+        )
+
+    fonte = pygame.font.Font(None, 40)
+    fonte_media = pygame.font.Font(None, 32)
+    fonte_pequena = pygame.font.Font(None, 26)
+    textos_opcoes = [fonte.render(op, True, (0, 0, 0)) for op in ["LUTAR", "MOCHILA", "CINMON", "FUGIR"]]
+
+    _recursos_carregados = True
+
+# --- 3. FUNÇÕES AUXILIARES ---
+def cor_hp(hp, hp_max):
+    pct = hp / hp_max if hp_max > 0 else 0
+    if pct > 0.5:
+        return (40, 190, 60)
+    if pct > 0.2:
+        return (230, 190, 30)
+    return (210, 40, 40)
+
+def efeito_derrota(sprite, tempo):
+    sprite = sprite.copy()
+    sprite.fill((214, 222, 226), special_flags=pygame.BLEND_RGB_MAX)
+    if tempo > duracao_branco:
+        progresso = (tempo - duracao_branco) / duracao_desaparecimento
+        sprite.set_alpha(max(0, int(255 * (1 - progresso))))
+    return sprite
+
+def tingir_branco(sprite, intensidade):
+    surf = sprite.copy()
+    valor = max(0, min(255, int(255 * intensidade)))
+    if valor > 0:
+        branco = pygame.Surface(surf.get_size(), pygame.SRCALPHA)
+        branco.fill((valor, valor, valor, 0))
+        surf.blit(branco, (0, 0), special_flags=pygame.BLEND_RGB_ADD)
+    return surf
+
+def ataques_disponiveis(especie, nivel):
+    return [
+        d for niv, d in sorted(especies_cinmon[especie]["ataques_aprendidos"].items())
+        if nivel >= niv
+    ]
+
+def chance_fugir(niv_jgd, niv_adv):
+    return max(10, min(90, 50 + (niv_jgd - niv_adv) * 2))
+
+def criar_cinmon(especie, nivel, xp=0.0):
+    hp = round(especies_cinmon[especie]["hp_base"] + 3 * nivel)
+    dados = ataques_disponiveis(especie, nivel)
+    return {
+        "especie": especie,
+        "nivel": nivel,
+        "xp": float(xp),
+        "hp_max": hp,
+        "hp": hp,
+        "qr_ataques": [a["QR_max"] for a in dados],
+    }
+
+def sincronizar_qr(cinmon):
+    cinmon.setdefault("xp", 0.0)
+    dados = ataques_disponiveis(cinmon["especie"], cinmon["nivel"])
+    if "qr_ataques" not in cinmon:
+        cinmon["qr_ataques"] = [a["QR_max"] for a in dados]
+    while len(cinmon["qr_ataques"]) < len(dados):
+        cinmon["qr_ataques"].append(dados[len(cinmon["qr_ataques"])]["QR_max"])
+    cinmon["qr_ataques"] = cinmon["qr_ataques"][:len(dados)]
+
+def desenhar_texto(texto, pos, cor=(0, 0, 0), f=None):
+    usada = f if f is not None else fonte
+    tela.blit(usada.render(texto, True, cor), pos)
+
+def desenhar_seta(x, y, cor=(0, 0, 0)):
+    pygame.draw.polygon(tela, cor, [(x, y), (x + 12, y + 7), (x, y + 14)])
+
+def desenhar_barra_hp(hp, hp_max, x, y, largura, altura):
+    proporcao = max(0, min(1, hp / hp_max)) if hp_max > 0 else 0
+    pygame.draw.rect(tela, cor_hp(hp, hp_max), (x, y, int(largura * proporcao), altura))
+
+def desenhar_barra_xp(xp, x, y, largura, altura):
+    proporcao = max(0.0, min(1.0, xp))
+    pygame.draw.rect(tela, (35, 45, 70), (x, y, largura, altura))
+    pygame.draw.rect(tela, (65, 195, 255), (x, y, int(largura * proporcao), altura))
+    pygame.draw.rect(tela, (20, 20, 30), (x, y, largura, altura), 1)
+
+# --- 4. EQUIPES (JOGADOR, SELVAGENS E TREINADORES) ---
+def criar_equipe_jogador_padrao(inicial="Charcará"):
+    return [
+        criar_cinmon(inicial, 5),
+    ]
+
+def criar_equipe_selvagem(nivel_ref=5):
+    nivel_base = max(1, nivel_ref + random.randint(-2, 1))
+    nivel_min_evolucao = {evo: niv for evo, niv in EVOLUCOES.values()}
+
+    especies_validas = [
+        especie for especie in especies_cinmon
+        if nivel_base >= nivel_min_evolucao.get(especie, 1)
+    ]
+
+    especie_selvagem = random.choice(especies_validas)
+    return [criar_cinmon(especie_selvagem, nivel_base)]
+
+def criar_equipe_raissa():
+    # Treinadora tipo Água não muito difícil
+    return [
+        criar_cinmon("Fúria", 6),
+        criar_cinmon("Teuthis", 8),
+    ]
+
+def criar_equipe_lyoda(inicial):
+    # Tipo da equipe do Professor Lyoda depende do inicial escolhido pelo jogador
+    tipo_inicial = especies_cinmon[inicial]["tipo"]
+    if tipo_inicial == "Grama":
+        return [
+            criar_cinmon("Foguará", 18),
+            criar_cinmon("Charcará", 20),
+            criar_cinmon("Charcabrás", 22),
+        ]
+    elif tipo_inicial == "Água":
+        return [
+            criar_cinmon("Flormaja", 18),
+            criar_cinmon("Lagartixe", 20),
             criar_cinmon("Teiu", 22),
         ]
     else:
@@ -107,12 +254,12 @@ def carregar_img(caminho, tamanho):
 itens_mochila = {
     "Pocao": {
         "sprite": None,
-        "quantidade": 3,
+        "quantidade": 0,
         "descricao": ["Recupera 30 pontos de HP", "do seu CinMon."],
     },
     "Cinballs": {
         "sprite": None,
-        "quantidade": 5,
+        "quantidade": 0,
         "descricao": ["Usada para tentar capturar", "CinMons selvagens."],
     },
 }
@@ -191,7 +338,7 @@ dano_adversario = []
 sprite_adversario = None
 posicao_adversario = (0, 0)
 
-selecao = selecao_ataque = selecao_mochila = selecao_cinmon = 0
+selecao = selecao_ataque = selecao_cinmon = 0
 tela_atual = "mensagem"
 etapa_batalha = mensagem_batalha = ""
 tempo_mensagem = inicio_derrota = ataque_escolhido = 0
@@ -201,6 +348,7 @@ evolucao_pendente = None
 inicio_evolucao = 0
 evo_antiga = evo_nova = ""
 evo_sprite_antigo = evo_sprite_novo = None
+_tela_equipe_batalha = None
 
 def atualizar_cinmon_ativo(cinmon):
     global cinmon_jogador, especie_jogador, nivel_jogador
@@ -248,7 +396,7 @@ def preparar_primeiro_vivo():
 def iniciar_batalha(tipo, adversarios, treinador=""):
     global tipo_batalha, nome_treinador, equipe_adversario, indice_adversario
     global tela_atual, etapa_batalha, mensagem_batalha, cinmon_derrotado
-    global selecao, selecao_ataque, selecao_mochila, selecao_cinmon, evolucao_pendente
+    global selecao, selecao_ataque, selecao_cinmon, evolucao_pendente
     curar_equipe() #retirar
 
     if not preparar_primeiro_vivo():
@@ -262,7 +410,7 @@ def iniciar_batalha(tipo, adversarios, treinador=""):
 
     cinmon_derrotado = None
     evolucao_pendente = None
-    selecao = selecao_ataque = selecao_mochila = selecao_cinmon = 0
+    selecao = selecao_ataque = selecao_cinmon = 0
 
     if tipo_batalha == "treinador":
         mensagem_batalha = f"{nome_treinador} desafiou você! Enviou {especie_adversario}!"
@@ -327,7 +475,21 @@ def iniciar_animacao_evolucao():
 def executar_turno_adversario(prefixo=""):
     global ataque_escolhido, mensagem_batalha, etapa_batalha, tela_atual, tempo_mensagem
     atqs_disp = [i for i, qr in enumerate(qr_adversario) if qr > 0]
-@ -496,480 +362,228 @@ def desenhar_combatente(lado, sprite, pos, tempo):
+    if atqs_disp:
+        ataque_escolhido = random.choice(atqs_disp)
+        qr_adversario[ataque_escolhido] -= 1
+        mensagem_batalha = f"{prefixo}{especie_adversario} usou {ataques_adversario[ataque_escolhido]}!"
+        etapa_batalha = "ataque_adversario"
+        tempo_mensagem = pygame.time.get_ticks()
+    else:
+        mensagem_batalha = "O adversário não tem mais ataques!"
+        etapa_batalha = "sem_ataques"
+    tela_atual = "mensagem"
+
+def desenhar_combatente(lado, sprite, pos, tempo):
+    if cinmon_derrotado == lado:
+        if tempo < duracao_branco + duracao_desaparecimento:
+            tela.blit(efeito_derrota(sprite, tempo), pos)
     else:
         tela.blit(sprite, pos)
 
@@ -340,22 +502,39 @@ def executar_batalha(
     inicial=None,
     tela_externa=None,
     relogio_externo=None,
+    mochila_compartilhada=None,
 ):
     global tela, equipe_jogador, inicial_escolhido
     global tela_atual, etapa_batalha, mensagem_batalha
-    global selecao, selecao_ataque, selecao_mochila, selecao_cinmon
+    global selecao, selecao_ataque, selecao_cinmon
     global tempo_mensagem, inicio_derrota, cinmon_derrotado, indice_adversario
+    global _tela_equipe_batalha
 
     if not pygame.get_init():
         pygame.init()
 
-    tela = tela_externa or pygame.display.get_surface()
-    if tela is None:
-        tela = pygame.display.set_mode((LARGURA, ALTURA))
+    tela_destino = tela_externa if tela_externa is not None else pygame.display.get_surface()
+    if tela_destino is None: 
+        tela_destino = pygame.display.set_mode((LARGURA, ALTURA))
         pygame.display.set_caption("CINMON")
+    tela = (
+        pygame.Surface((LARGURA, ALTURA))
+        if tela_destino.get_size() != (LARGURA, ALTURA)
+        else tela_destino
+    )
 
     relogio = relogio_externo or pygame.time.Clock()
     carregar_recursos()
+
+    if mochila_compartilhada is None:
+        from classes.mochila import Mochila
+
+        mochila_compartilhada = Mochila()
+        for nome, item in itens_mochila.items():
+            mochila_compartilhada.itens[nome]["quantidade"] = item["quantidade"]
+
+    for nome in itens_mochila:
+        itens_mochila[nome] = mochila_compartilhada.itens[nome]
 
     if equipe_jgd is not None:
         equipe_jogador = equipe_jgd
@@ -376,6 +555,19 @@ def executar_batalha(
     if not iniciar_batalha(tipo, adversarios, treinador):
         return "sem_cinmon_vivo"
 
+    if _tela_equipe_batalha is None:
+        from classes.cindex import Pokedex
+        from classes.equipe_cinmon import TelaEquipeCinmon
+
+        _tela_equipe_batalha = TelaEquipeCinmon(equipe_jogador, Pokedex())
+
+    _tela_equipe_batalha.equipe = equipe_jogador
+    _tela_equipe_batalha.selecao = 0
+    _tela_equipe_batalha.menu_acao = False
+    _tela_equipe_batalha.modo_sumario = False
+    _tela_equipe_batalha.selecionando_alvo = False
+    _tela_equipe_batalha.mensagem = ""
+
     resultado_batalha = None
     em_batalha = True
 
@@ -390,20 +582,21 @@ def executar_batalha(
             if evento.type == pygame.KEYDOWN:
                 # --- MENU DE BATALHA ---
                 if tela_atual == "menu":
-                    if evento.key == pygame.K_d:
+                    if evento.key in (pygame.K_d, pygame.K_RIGHT):
                         selecao = min(3, selecao + 1)
-                    if evento.key == pygame.K_a:
+                    if evento.key in (pygame.K_a, pygame.K_LEFT):
                         selecao = max(0, selecao - 1)
-                    if evento.key == pygame.K_s:
+                    if evento.key in (pygame.K_s, pygame.K_DOWN):
                         selecao = min(3, selecao + 2)
-                    if evento.key == pygame.K_w:
+                    if evento.key in (pygame.K_w, pygame.K_UP):
                         selecao = max(0, selecao - 2)
 
-                    if evento.key == pygame.K_RETURN:
+                    if evento.key in (pygame.K_RETURN, pygame.K_SPACE):
                         if selecao == 0:
                             tela_atual, selecao_ataque = "ataques", 0
                         elif selecao == 1:
-                            tela_atual, selecao_mochila = "mochila", 0
+                            tela_atual = "mochila"
+                            mochila_compartilhada.definir_mensagem("")
                         elif selecao == 2:
                             tela_atual, selecao_cinmon = "cinmon", 0
                         elif selecao == 3:
@@ -421,78 +614,74 @@ def executar_batalha(
 
                 # --- MOCHILA ---
                 elif tela_atual == "mochila":
-                    if evento.key in (pygame.K_s, pygame.K_d):
-                        selecao_mochila = min(1, selecao_mochila + 1)
-                    if evento.key in (pygame.K_w, pygame.K_a):
-                        selecao_mochila = max(0, selecao_mochila - 1)
-                    if evento.key == pygame.K_ESCAPE:
+                    acao_item = mochila_compartilhada.processar_evento(evento)
+
+                    if acao_item == "fechar":
                         tela_atual = "menu"
+                    elif acao_item == "Pocao":
+                        resultado_pocao = mochila_compartilhada.usar_pocao(
+                            cinmon_jogador
+                        )
+                        mensagem_batalha = (
+                            mochila_compartilhada.texto_resultado_pocao(
+                                resultado_pocao, cinmon_jogador
+                            )
+                        )
+                        if resultado_pocao == "usada":
+                            etapa_batalha = "esperando_jogador"
+                            salvar_jogo()
+                        else:
+                            etapa_batalha = ""
+                        tela_atual = "mensagem"
 
-                    if evento.key == pygame.K_RETURN:
-                        if selecao_mochila == 0:
-                            if itens_mochila["Pocao"]["quantidade"] <= 0:
-                                mensagem_batalha = "Você não possui mais poções!"
-                                etapa_batalha = ""
-                            elif cinmon_jogador["hp"] >= cinmon_jogador["hp_max"]:
-                                mensagem_batalha = "Seu CinMon já possui HP máximo!"
-                                etapa_batalha = ""
-                            else:
-                                cinmon_jogador["hp"] = min(cinmon_jogador["hp_max"], cinmon_jogador["hp"] + 30)
-                                itens_mochila["Pocao"]["quantidade"] -= 1
-                                salvar_jogo()
-                                mensagem_batalha = f"{especie_jogador} recuperou HP!"
-                                etapa_batalha = "esperando_jogador"
+                    elif acao_item == "Cinballs":
+                        resultado_captura = mochila_compartilhada.tentar_capturar(
+                            cinmon_adversario,
+                            equipe_jogador,
+                            pc_cinmons,
+                            selvagem=tipo_batalha == "selvagem",
+                        )
+                        if resultado_captura == "nao_pode_capturar_treinador":
+                            mensagem_batalha = "Você não pode capturar o CinMon de um treinador!"
+                            etapa_batalha = ""
                             tela_atual = "mensagem"
-
-                        elif selecao_mochila == 1:
-                            if tipo_batalha != "selvagem":
-                                mensagem_batalha = "Você não pode capturar o CinMon de um treinador!"
-                                etapa_batalha = ""
-                                tela_atual = "mensagem"
-                            elif itens_mochila["Cinballs"]["quantidade"] <= 0:
-                                mensagem_batalha = "Você não possui mais Cinballs!"
-                                etapa_batalha = ""
-                                tela_atual = "mensagem"
-                            else:
-                                itens_mochila["Cinballs"]["quantidade"] -= 1
-                                chance_cap = 40 + int(50 * (1 - cinmon_adversario["hp"] / cinmon_adversario["hp_max"]))
-                                if random.randint(1, 100) <= chance_cap:
-                                    novo = {
-                                        "especie": especie_adversario,
-                                        "nivel": nivel_adversario,
-                                        "xp": 0.0,
-                                        "hp": cinmon_adversario["hp"],
-                                        "hp_max": cinmon_adversario["hp_max"],
-                                        "qr_ataques": qr_adversario.copy(),
-                                    }
-                                    if len(equipe_jogador) < LIMITE_EQUIPE:
-                                        equipe_jogador.append(novo)
-                                        destino = "entrou na equipe"
-                                    else:
-                                        pc_cinmons.append(novo)
-                                        destino = "foi enviado ao PC"
-
-                                    subiu = conceder_xp(cinmon_jogador, 0.5)
-                                    extra = f" {especie_jogador} subiu para o Nv.{cinmon_jogador['nivel']}!" if subiu else " (+0.5 XP)"
-                                    mensagem_batalha = f"{especie_adversario} {destino}!{extra}"
-                                    resultado_batalha = "captura"
-                                    tela_atual = "fim_batalha"
-                                else:
-                                    salvar_jogo()
-                                    mensagem_batalha = "O CinMon escapou da Cinball!"
-                                    etapa_batalha = "esperando_jogador"
-                                    tela_atual = "mensagem"
+                        elif resultado_captura == "sem_cinballs":
+                            mensagem_batalha = "Você não possui mais Cinballs!"
+                            etapa_batalha = ""
+                            tela_atual = "mensagem"
+                        elif resultado_captura == "escapou":
+                            salvar_jogo()
+                            mensagem_batalha = "O CinMon escapou da Cinball!"
+                            etapa_batalha = "esperando_jogador"
+                            tela_atual = "mensagem"
+                        else:
+                            destino = (
+                                "entrou na equipe"
+                                if resultado_captura == "capturado_equipe"
+                                else "foi enviado ao PC"
+                            )
+                            subiu = conceder_xp(cinmon_jogador, 0.5)
+                            extra = (
+                                f" {especie_jogador} subiu para o Nv.{cinmon_jogador['nivel']}!"
+                                if subiu
+                                else " (+0.5 XP)"
+                            )
+                            mensagem_batalha = (
+                                f"{especie_adversario} {destino}!{extra}"
+                            )
+                            resultado_batalha = "captura"
+                            tela_atual = "fim_batalha"
 
                 # --- SELEÇÃO DE CINMON ---
                 elif tela_atual == "cinmon":
-                    if evento.key == pygame.K_d:
+                    if evento.key in (pygame.K_d, pygame.K_RIGHT):
                         selecao_cinmon = (selecao_cinmon + 1) % len(equipe_jogador)
-                    if evento.key == pygame.K_a:
+                    if evento.key in (pygame.K_a, pygame.K_LEFT):
                         selecao_cinmon = (selecao_cinmon - 1) % len(equipe_jogador)
                     if evento.key == pygame.K_ESCAPE and etapa_batalha != "troca_forcada":
                         tela_atual = "menu"
 
-                    if evento.key == pygame.K_RETURN:
+                    if evento.key in (pygame.K_RETURN, pygame.K_SPACE):
                         if equipe_jogador[selecao_cinmon]["hp"] <= 0:
                             mensagem_batalha = "Este CinMon está sem HP!"
                             if etapa_batalha != "troca_forcada":
@@ -517,25 +706,25 @@ def executar_batalha(
                 elif tela_atual == "ataques":
                     if evento.key == pygame.K_ESCAPE:
                         tela_atual = "menu"
-                    if evento.key == pygame.K_d and selecao_ataque % 2 == 0:
+                    if evento.key in (pygame.K_d, pygame.K_RIGHT) and selecao_ataque % 2 == 0:
                         selecao_ataque += 1
-                    if evento.key == pygame.K_a and selecao_ataque % 2 == 1:
+                    if evento.key in (pygame.K_a, pygame.K_LEFT) and selecao_ataque % 2 == 1:
                         selecao_ataque -= 1
-                    if evento.key == pygame.K_s and selecao_ataque < 2:
+                    if evento.key in (pygame.K_s, pygame.K_DOWN) and selecao_ataque < 2:
                         selecao_ataque += 2
-                    if evento.key == pygame.K_w and selecao_ataque >= 2:
+                    if evento.key in (pygame.K_w, pygame.K_UP) and selecao_ataque >= 2:
                         selecao_ataque -= 2
                     if ataques:
                         selecao_ataque = min(selecao_ataque, len(ataques) - 1)
 
-                    if evento.key == pygame.K_RETURN and ataques and qr_ataques[selecao_ataque] > 0:
+                    if evento.key in (pygame.K_RETURN, pygame.K_SPACE) and ataques and qr_ataques[selecao_ataque] > 0:
                         qr_ataques[selecao_ataque] -= 1
                         mensagem_batalha = f"{especie_jogador} usou {ataques[selecao_ataque]}!"
                         etapa_batalha, tela_atual = "ataque_jogador", "mensagem"
                         tempo_mensagem = pygame.time.get_ticks()
 
                 # --- MENSAGEM ---
-                elif tela_atual == "mensagem" and evento.key == pygame.K_RETURN:
+                elif tela_atual == "mensagem" and evento.key in (pygame.K_RETURN, pygame.K_SPACE):
                     if etapa_batalha == "esperando_jogador":
                         executar_turno_adversario()
                     elif etapa_batalha == "proximo_adversario":
@@ -551,7 +740,7 @@ def executar_batalha(
                         tela_atual, etapa_batalha = "menu", ""
 
                 # --- FIM DE BATALHA ---
-                elif tela_atual == "fim_batalha" and evento.key == pygame.K_RETURN:
+                elif tela_atual == "fim_batalha" and evento.key in (pygame.K_RETURN, pygame.K_SPACE):
                     cinmon_derrotado = None
                     etapa_batalha = ""
                     if evolucao_pendente is not None:
@@ -560,7 +749,7 @@ def executar_batalha(
                         em_batalha = False
 
                 # --- ANIMAÇÃO DE EVOLUÇÃO ---
-                elif tela_atual == "evolucao" and evento.key == pygame.K_RETURN:
+                elif tela_atual == "evolucao" and evento.key in (pygame.K_RETURN, pygame.K_SPACE):
                     if pygame.time.get_ticks() - inicio_evolucao >= 2600:
                         em_batalha = False
 
@@ -630,78 +819,12 @@ def executar_batalha(
                 desenhar_texto("ENTER: CONTINUAR", (700, 485), (220, 240, 255), fonte_pequena)
 
         elif tela_atual == "cinmon":
-            tela.fill((0, 0, 0))
-
-            if equipe_jogador:
-                sel = equipe_jogador[selecao_cinmon]
-                desenhar_barra_hp(sel["hp"], sel["hp_max"], 206, 246, 163, 17)
-
-                outros = [c for i, c in enumerate(equipe_jogador) if i != selecao_cinmon]
-                for cinmon, (x, y) in zip(outros[:3], [(458, 37), (458, 136), (458, 237)]):
-                    desenhar_barra_hp(cinmon["hp"], cinmon["hp_max"], x + 300, y + 50, 175, 20)
-
-            tela.blit(tela_cinmon, (0, 0))
-
-            if equipe_jogador:
-                sel = equipe_jogador[selecao_cinmon]
-                desenhar_texto(f"{sel['especie']} Nv.{sel['nivel']}", (45, 110), (0, 0, 0), fonte_media)
-                tela.blit(
-                    pygame.transform.scale(
-                        especies_cinmon[sel["especie"]]["sprite_adversario"], (140, 140)
-                    ),
-                    (55, 125),
-                )
-                desenhar_texto(f"HP: {sel['hp']}/{sel['hp_max']}", (270, 218), (0, 0, 0), fonte_media)
-
-                outros = [c for i, c in enumerate(equipe_jogador) if i != selecao_cinmon]
-
-                posicoes = [
-                    {
-                    "imagem": (420, 75),
-                    "nome": (500, 90),
-                    "hp": (840, 125)
-                        },
-                    {
-                    "imagem": (420, 175),
-                    "nome": (500, 185),
-                    "hp": (840, 225)
-                        },
-                    {
-                    "imagem": (420, 275),
-                    "nome": (500, 285),
-                    "hp": (840, 325)
-                        }
-                    ]
-
-                for cinmon, pos in zip(outros[:3], posicoes):
-
-                    # Imagem do CinMon
-                    tela.blit(pygame.transform.scale(especies_cinmon[cinmon["especie"]]["sprite_adversario"],(75, 75)),pos["imagem"])
-
-                    # Nome e nível
-                    desenhar_texto(f"{cinmon['especie']} Nv.{cinmon['nivel']}",pos["nome"],(0, 0, 0),fonte_media)
-
-                    # HP
-                    desenhar_texto(f"HP: {cinmon['hp']}/{cinmon['hp_max']}", pos["hp"],(0, 0, 0),fonte_media)
-
-            desenhar_texto("A/D: SELECIONAR     ENTER: TROCAR     ESC: VOLTAR", (75, 460), (0, 0, 0), fonte_media)
+            _tela_equipe_batalha.equipe = equipe_jogador
+            _tela_equipe_batalha.selecao = selecao_cinmon
+            _tela_equipe_batalha.desenhar(tela)
 
         elif tela_atual == "mochila":
-            tela.blit(mochila, (0, 0))
-
-            for i, (nome, (x, y)) in enumerate(zip(["Pocao", "Cinballs"], [(380, 50), (380, 100)])):
-                item = itens_mochila[nome]
-                desenhar_texto(nome, (x, y))
-                desenhar_texto(f"x {item['quantidade']}", (x + 400, y))
-
-                if selecao_mochila == i:
-                    desenhar_seta(x - 17, y + 8)
-                    tela.blit(item["sprite"], (35, 410))
-
-                    for j, linha in enumerate(item["descricao"]):
-                        desenhar_texto(linha, (220, 430 + j * 40))
-
-            desenhar_texto("W/A/S/D: SELECIONAR     ESC: VOLTAR", (25, 515))
+            mochila_compartilhada.desenhar(tela)
 
         else:
             tela.blit(fundo, (0, 0))
@@ -755,6 +878,8 @@ def executar_batalha(
                     if tela_atual in ("mensagem", "fim_batalha"):
                         desenhar_texto("ENTER: CONTINUAR", (700, 500), (255, 255, 255), fonte_pequena)
 
+        if tela is not tela_destino:
+            pygame.transform.scale(tela, tela_destino.get_size(), tela_destino)
         pygame.display.flip()
         relogio.tick(60)
 
