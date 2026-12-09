@@ -18,14 +18,14 @@ class Mochila:
         ).convert_alpha()
         self.itens = {
             "Pocao": {
-                "quantidade": 3,
+                "quantidade": 0,
                 "descricao": ["Recupera 30 pontos de HP", "do seu CinMon."],
                 "sprite": pygame.image.load(
                     str(pasta_assets / "itens" / "pocao.png")
                 ).convert_alpha(),
             },
             "Cinballs": {
-                "quantidade": 5,
+                "quantidade": 0,
                 "descricao": ["Usada para tentar capturar", "CinMons selvagens."],
                 "sprite": pygame.image.load(
                     str(pasta_assets / "itens" / "cinbaball.png")
