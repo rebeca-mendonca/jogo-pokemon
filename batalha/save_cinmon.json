@@ -1,0 +1,21 @@
+{
+  "inicial_escolhido": "Lagartixe",
+  "equipe_jogador": [
+    {
+      "especie": "Lagartixe",
+      "nivel": 5,
+      "xp": 0.0,
+      "hp_max": 33,
+      "hp": 18,
+      "qr_ataques": [
+        25,
+        20
+      ]
+    }
+  ],
+  "pc_cinmons": [],
+  "itens_mochila": {
+    "Pocao": 0,
+    "Cinballs": 6
+  }
+}
