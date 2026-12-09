@@ -1,5 +1,7 @@
 import pygame
 import sys
+# Use the import-safe battle module; classes.batalha starts a loop on import.
+from batalha import main as batalha
 import random
 from pathlib import Path
 from constants import LARGURA, ALTURA, FPS, PONTO_INICIAL, cenario_atual
@@ -12,7 +14,10 @@ from classes.entidades_npc import Personagem, verificar_proximidade, carregar_sp
 from classes.coletaveis import Coletaveis, tentativa_coletar
 from classes.maleta import Maleta, SeletorMaleta, desenhar_caixa_firered, desenhar_texto_gba
 from classes.travas import TravaHistoria
-from classes.batalha import executar_batalha, criar_cinmon, itens_mochila, especies_cinmon
+from classes.mochila import Mochila
+from classes.cindex import Pokedex
+from classes.equipe_cinmon import TelaEquipeCinmon
+
 
 pygame.init()
 
@@ -22,6 +27,30 @@ tela = pygame.display.set_mode((LARGURA, ALTURA), pygame.SCALED)
 pygame.display.set_caption("CInMons: Destino Cinistro")
 clock = pygame.time.Clock()
 
+mochila = Mochila()
+pokedex = Pokedex()
+
+if not batalha.carregar_jogo() or not batalha.equipe_jogador:
+    batalha.equipe_jogador = batalha.criar_equipe_jogador_padrao()
+
+tela_equipe_cinmon = TelaEquipeCinmon(
+    batalha.equipe_jogador,
+    pokedex,
+    mochila,
+)
+
+ui = GerenciadorTelas()
+jogador = Jogador()
+mapa= Mapa()
+estado_jogo = "TELA_INICIAL"
+origem_mochila = "MAPA"
+
+
+def abrir_mochila(origem):
+    global estado_jogo, origem_mochila
+    origem_mochila = origem
+    mochila.definir_mensagem("")
+    estado_jogo = "MOCHILA"
 
 def carregar_sprite(caminho, tamanho):
     arq = BASE_DIR / caminho
@@ -45,6 +74,7 @@ ui = GerenciadorTelas()
 jogador = Jogador()
 mapa = Mapa()
 estado_jogo = "TELA_INICIAL"
+origem_mochila = "MAPA"
 
 MAPA_W = mapa.map_width
 MAPA_H = mapa.map_height
@@ -134,6 +164,7 @@ equipe_jogador = []
 
 cenario_carregado = None
 coletados_ids = set()
+cinmons_fugidos = set()
 aviso_coleta = ""
 tempo_aviso = 0
 
@@ -145,16 +176,23 @@ def mostrar_aviso(texto):
 
 
 def sincronizar_mochila_para_batalha():
-    itens_mochila["Cinballs"]["quantidade"] = inventario['cinball']
-    itens_mochila["Pocao"]["quantidade"] = inventario['pocao']
+    for nome, chave in (("Cinballs", "cinball"), ("Pocao", "pocao")):
+        item = mochila.itens[nome]
+        item["quantidade"] = inventario[chave]
+        batalha.itens_mochila[nome] = item
 
 
 def sincronizar_mochila_do_combate():
-    inventario['cinball'] = itens_mochila["Cinballs"]["quantidade"]
-    inventario['pocao'] = itens_mochila["Pocao"]["quantidade"]
+    inventario['cinball'] = mochila.itens["Cinballs"]["quantidade"]
+    inventario['pocao'] = mochila.itens["Pocao"]["quantidade"]
 
 
-def iniciar_batalha_selvagem(cinmon_sprite):
+def sincronizar_inventario_da_mochila():
+    inventario['cinball'] = mochila.itens["Cinballs"]["quantidade"]
+    inventario['pocao'] = mochila.itens["Pocao"]["quantidade"]
+
+
+def iniciar_batalha_selvagem(cinmon_sprite, posicao_retorno=None):
     global rodando
 
     if not equipe_jogador:
@@ -165,19 +203,20 @@ def iniciar_batalha_selvagem(cinmon_sprite):
     sincronizar_mochila_para_batalha()
 
     especie_adv = normalizar_especie(cinmon_sprite.nome)
-    if especie_adv not in especies_cinmon:
+    if especie_adv not in batalha.especies_cinmon:
         mostrar_aviso(f"Espécie {especie_adv} não cadastrada na batalha!")
         return
 
-    adversarios = [criar_cinmon(especie_adv, cinmon_sprite.nivel)]
+    adversarios = [batalha.criar_cinmon(especie_adv, cinmon_sprite.nivel)]
 
-    resultado = executar_batalha(
+    resultado = batalha.executar_batalha(
         tipo="selvagem",
         adversarios=adversarios,
         equipe_jgd=equipe_jogador,
         inicial=inicial_escolhido,
         tela_externa=tela,
         relogio_externo=clock,
+        mochila_compartilhada=mochila,
     )
 
     sincronizar_mochila_do_combate()
@@ -193,6 +232,9 @@ def iniciar_batalha_selvagem(cinmon_sprite):
         else:
             mostrar_aviso(f"Você derrotou {cinmon_sprite.nome} selvagem!")
     elif resultado == "fuga":
+        cinmons_fugidos.add(cinmon_sprite)
+        if posicao_retorno is not None:
+            jogador.player_x, jogador.player_y = posicao_retorno
         mostrar_aviso("Você fugiu da batalha!")
     elif resultado == "derrota":
         for c in equipe_jogador:
@@ -310,22 +352,41 @@ rodando = True
 while rodando:
     pos_mouse = pygame.mouse.get_pos()
 
+    if estado_jogo == "MAPA" and cinmons_fugidos:
+        rect_jogador_atual = pygame.Rect(
+            jogador.player_x,
+            jogador.player_y,
+            jogador.player_width,
+            jogador.player_height,
+        )
+        for cinmon in tuple(cinmons_fugidos):
+            if not cinmon.alive() or not verificar_proximidade(
+                65, rect_jogador_atual, cinmon
+            ):
+                cinmons_fugidos.discard(cinmon)
+
     for evento in pygame.event.get():
         if evento.type == pygame.QUIT:
             rodando = False
 
         if estado_jogo == "TELA_INICIAL":
-            estado_jogo = ui.eventos_tela_inicial(evento)
+            acao_tela_inicial = ui.eventos_tela_inicial(evento)
+            if acao_tela_inicial == "SAIR":
+                rodando = False
+            else:
+                estado_jogo = acao_tela_inicial
 
         elif estado_jogo == "PLACA_CIN":
             estado_jogo = ui.eventos_placa_cin(evento)
             if estado_jogo == "HISTORIA_INICIAL":
+                #salva nome e personagem escolhidos no objeto jogador
                 jogador.nome = ui.nome_jogador
                 jogador.genero = ui.personagem_escolhido
                 jogador.carregar_sprites()
 
         elif estado_jogo == "HISTORIA_INICIAL":
             if evento.type == pygame.KEYDOWN and evento.key in (pygame.K_RETURN, pygame.K_SPACE):
+                #personagem no ponto inicial
                 mapa.carregar_cenario(cenario_atual)
                 sincronizar_cenario(mapa.cenario_atual)
                 jogador.player_x, jogador.player_y = PONTO_INICIAL
@@ -333,6 +394,12 @@ while rodando:
                 estado_jogo = "MAPA"
 
         elif estado_jogo == "MAPA":
+
+            if evento.type == pygame.KEYDOWN and evento.key == pygame.K_i:
+                jogador.x_direction = 0
+                jogador.y_direction = 0
+                abrir_mochila("MAPA")
+
             if arvore_dialogo:
                 if evento.type == pygame.KEYDOWN and evento.key == pygame.K_SPACE:
                     arvore_dialogo.avancar()
@@ -346,7 +413,7 @@ while rodando:
                     elif evento.key == pygame.K_SPACE:
                         escolhido = normalizar_especie(seletor_maleta.confirmar())
                         inicial_escolhido = escolhido
-                        equipe_jogador = [criar_cinmon(escolhido, 5)]
+                        equipe_jogador = [batalha.criar_cinmon(escolhido, 5)]
 
                         progresso['escolheu_inicial'] = True
                         inventario['cinball'] += 5
@@ -369,7 +436,7 @@ while rodando:
 
                 if evento.type == pygame.KEYDOWN and evento.key == pygame.K_ESCAPE:
                     bloquear_jogador()
-                    estado_jogo = ui.abrir_guia_pausa()
+                    estado_jogo = ui.abrir_menu_pausa()
 
                 if evento.type == pygame.KEYDOWN and evento.key == pygame.K_SPACE:
                     rect_jogador = pygame.Rect(jogador.player_x, jogador.player_y, jogador.player_width, jogador.player_height)
@@ -417,12 +484,17 @@ while rodando:
                         cinmon_proximo = next(
                             (
                                 item for item in sprites_coletaveis
-                                if getattr(item, 'categoria', '') == 'cinmon' and verificar_proximidade(65, rect_jogador, item)
+                                if getattr(item, 'categoria', '') == 'cinmon'
+                                and item not in cinmons_fugidos
+                                and verificar_proximidade(65, rect_jogador, item)
                             ),
                             None
                         )
                         if cinmon_proximo:
-                            iniciar_batalha_selvagem(cinmon_proximo)
+                            iniciar_batalha_selvagem(
+                                cinmon_proximo,
+                                (jogador.player_x, jogador.player_y),
+                            )
                         else:
                             itens_chao = pygame.sprite.Group(
                                 item for item in sprites_coletaveis if getattr(item, 'categoria', '') != 'cinmon'
@@ -435,10 +507,56 @@ while rodando:
                             if mensagem:
                                 sincronizar_mochila_para_batalha()
                                 mostrar_aviso(mensagem)
+        elif estado_jogo == "MOCHILA":
+            acao_item = mochila.processar_evento(evento)
+            if acao_item == "fechar":
+                estado_jogo = origem_mochila
+            elif acao_item == "Pocao":
+                tela_equipe_cinmon.iniciar_selecao_alvo()
+                estado_jogo = "EQUIPE_CINMON"
+            elif acao_item == "Cinballs":
+                mensagem = "Cinballs só podem ser usadas em batalha."
+                if origem_mochila == "EQUIPE_CINMON":
+                    tela_equipe_cinmon.definir_mensagem(mensagem)
+                    estado_jogo = "EQUIPE_CINMON"
+                else:
+                    mochila.definir_mensagem(mensagem)
+
+        elif estado_jogo == "CINDEX":
+            if pokedex.processar_evento(evento) == "fechar":
+                estado_jogo = "MENU_PAUSA"
+
+        elif estado_jogo == "EQUIPE_CINMON":
+            acao_equipe = tela_equipe_cinmon.processar_evento(evento)
+            if acao_equipe == "fechar":
+                estado_jogo = "MENU_PAUSA"
+            elif acao_equipe == "abrir_mochila":
+                abrir_mochila("EQUIPE_CINMON")
+            elif acao_equipe in ("cancelar_item", "item_aplicado"):
+                if acao_equipe == "item_aplicado":
+                    sincronizar_inventario_da_mochila()
+                    mochila.definir_mensagem(tela_equipe_cinmon.mensagem)
+                estado_jogo = "MOCHILA"
+
+        elif estado_jogo == "MENU_PAUSA":
+            acao_menu = ui.eventos_menu_pausa(evento)
+            if acao_menu == "MAPA":
+                estado_jogo = "MAPA"
+            elif acao_menu == "CINDEX":
+                estado_jogo = "CINDEX"
+            elif acao_menu == "CINMON":
+                estado_jogo = "EQUIPE_CINMON"
+            elif acao_menu == "MOCHILA":
+                abrir_mochila("MENU_PAUSA")
+            elif acao_menu == "CONTROLES":
+                estado_jogo = ui.abrir_guia_pausa(retorno="MENU_PAUSA")
+            elif acao_menu == "SAIR":
+                rodando = False
 
         elif estado_jogo == "GUIA_PAUSA":
             estado_jogo = ui.eventos_guia_pausa(evento)
 
+    #desenho das telas
     if estado_jogo == "TELA_INICIAL":
         ui.desenhar_tela_inicial(tela, pos_mouse)
 
@@ -448,6 +566,7 @@ while rodando:
     elif estado_jogo == "PLACA_CIN":
         ui.desenhar_placa_cin(tela, pos_mouse)
 
+    #historia e mapa provisorios, até a amanda e a lara acrescentarem, quero apenas testar o confirmar e a pausa
     elif estado_jogo == "HISTORIA_INICIAL":
         tela.fill((20, 22, 32))
         txt1 = ui.fonte_titulo_caixa.render(f"Bem-vindo(a) ao CIn, {jogador.nome}!", True, (255, 220, 110))
@@ -479,13 +598,20 @@ while rodando:
 
             rect_atual = pygame.Rect(jogador.player_x, jogador.player_y, jogador.player_width, jogador.player_height)
             for item in list(sprites_coletaveis):
-                if getattr(item, 'categoria', '') == 'cinmon' and rect_atual.colliderect(item.rect):
-                    iniciar_batalha_selvagem(item)
+                if (
+                    getattr(item, 'categoria', '') == 'cinmon'
+                    and item not in cinmons_fugidos
+                    and rect_atual.colliderect(item.rect)
+                ):
+                    iniciar_batalha_selvagem(
+                        item,
+                        (pos_anterior_x, pos_anterior_y),
+                    )
                     break
 
         mapa.atualizar(jogador)
         sincronizar_cenario(mapa.cenario_atual)
-        mapa.desenhar(tela, jogador)
+        mapa.desenhar(tela, jogador) #camera / desenho
 
         desenhar_com_camera(tela, sprites_objetos_mapa, mapa)
         sprites_dialogo.draw(tela)
@@ -503,6 +629,19 @@ while rodando:
             desenhar_texto_gba(tela, ui.fonte_texto_caixa, aviso_coleta, (caixa_aviso.left + 24, caixa_aviso.top + 26))
 
         seletor_maleta.desenhar(tela)
+
+    elif estado_jogo == "MOCHILA":
+        mochila.desenhar(tela)
+
+    elif estado_jogo == "CINDEX":
+        pokedex.desenhar(tela)
+
+    elif estado_jogo == "EQUIPE_CINMON":
+        tela_equipe_cinmon.desenhar(tela)
+
+    elif estado_jogo == "MENU_PAUSA":
+        mapa.desenhar(tela, jogador)
+        ui.desenhar_menu_pausa(tela)
 
     elif estado_jogo == "GUIA_PAUSA":
         mapa.desenhar(tela, jogador)
