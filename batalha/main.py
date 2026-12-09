@@ -622,7 +622,15 @@ def executar_batalha(
                                 itens_mochila["Cinballs"]["quantidade"] -= 1
                                 chance_cap = 40 + int(50 * (1 - cinmon_adversario["hp"] / cinmon_adversario["hp_max"]))
                                 if random.randint(1, 100) <= chance_cap:
-                                    novo = {
+
+                                    if len(equipe_jogador) >= LIMITE_EQUIPE:
+                                        salvar_jogo()
+                                        mensagem_batalha = "Você já possui 4 CinMons! Não pode capturar outro."
+                                        etapa_batalha = "esperando_jogador"
+                                        tela_atual = "mensagem"
+
+                                    else:
+                                        novo = {
                                         "especie": especie_adversario,
                                         "nivel": nivel_adversario,
                                         "xp": 0.0,
@@ -630,18 +638,15 @@ def executar_batalha(
                                         "hp_max": cinmon_adversario["hp_max"],
                                         "qr_ataques": qr_adversario.copy(),
                                     }
-                                    if len(equipe_jogador) < LIMITE_EQUIPE:
                                         equipe_jogador.append(novo)
-                                        destino = "entrou na equipe"
-                                    else:
-                                        pc_cinmons.append(novo)
-                                        destino = "foi enviado ao PC"
 
-                                    subiu = conceder_xp(cinmon_jogador, 0.5)
-                                    extra = f" {especie_jogador} subiu para o Nv.{cinmon_jogador['nivel']}!" if subiu else " (+0.5 XP)"
-                                    mensagem_batalha = f"{especie_adversario} {destino}!{extra}"
-                                    resultado_batalha = "captura"
-                                    tela_atual = "fim_batalha"
+                                        subiu = conceder_xp(cinmon_jogador, 0.5)
+                                        extra = f" {especie_jogador} subiu para o Nv.{cinmon_jogador['nivel']}!" if subiu else " (+0.5 XP)"
+
+                                        mensagem_batalha = f"{especie_adversario} entrou na sua equipe!{extra}"
+                                        resultado_batalha = "captura"
+                                        tela_atual = "fim_batalha"
+
                                 else:
                                     salvar_jogo()
                                     mensagem_batalha = "O CinMon escapou da Cinball!"
