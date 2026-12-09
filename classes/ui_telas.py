@@ -189,6 +189,8 @@ class GerenciadorTelas:
                 return self.iniciar_zoom()
 
         if evento.type == pygame.KEYDOWN:
+            if evento.key == pygame.K_ESCAPE:
+                return "SAIR"
             if evento.key == pygame.K_RETURN or evento.key == pygame.K_SPACE:
                 return self.iniciar_zoom()
 
