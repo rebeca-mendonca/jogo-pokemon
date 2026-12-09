@@ -18,14 +18,14 @@ class Mochila:
         ).convert_alpha()
         self.itens = {
             "Pocao": {
-                "quantidade": 3,
+                "quantidade": 0,
                 "descricao": ["Recupera 30 pontos de HP", "do seu CinMon."],
                 "sprite": pygame.image.load(
                     str(pasta_assets / "itens" / "pocao.png")
                 ).convert_alpha(),
             },
             "Cinballs": {
-                "quantidade": 5,
+                "quantidade": 0,
                 "descricao": ["Usada para tentar capturar", "CinMons selvagens."],
                 "sprite": pygame.image.load(
                     str(pasta_assets / "itens" / "cinbaball.png")
@@ -51,15 +51,25 @@ class Mochila:
         if evento.type != pygame.KEYDOWN:
             return None
 
-        if evento.key in (pygame.K_s, pygame.K_d):
+        if evento.key in (
+            pygame.K_s,
+            pygame.K_DOWN,
+            pygame.K_d,
+            pygame.K_RIGHT,
+        ):
             self.selecao = min(len(self.nomes_itens) - 1, self.selecao + 1)
             self.mensagem = ""
-        elif evento.key in (pygame.K_w, pygame.K_a):
+        elif evento.key in (
+            pygame.K_w,
+            pygame.K_UP,
+            pygame.K_a,
+            pygame.K_LEFT,
+        ):
             self.selecao = max(0, self.selecao - 1)
             self.mensagem = ""
         elif evento.key == pygame.K_ESCAPE:
             return "fechar"
-        elif evento.key == pygame.K_RETURN:
+        elif evento.key in (pygame.K_RETURN, pygame.K_SPACE):
             self.mensagem = ""
             return self.nomes_itens[self.selecao]
 
@@ -138,7 +148,9 @@ class Mochila:
                 (origem[0] + round(220 * escala), origem[1] + round(400 * escala)),
             )
 
-        texto_controles = "W/A/S/D: SELECIONAR     ENTER: USAR     ESC: VOLTAR"
+        texto_controles = (
+            "W/A/S/D OU SETAS: SELECIONAR  ENTER/ESPAÇO: USAR  ESC: VOLTAR"
+        )
         tela.blit(
             fonte_pequena.render(texto_controles, True, (0, 0, 0)),
             (
