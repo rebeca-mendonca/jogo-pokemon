@@ -27,6 +27,32 @@ tela = pygame.display.set_mode((LARGURA, ALTURA), pygame.SCALED)
 pygame.display.set_caption("CInMons: Destino Cinistro")
 clock = pygame.time.Clock()
 
+TRILHAS = {
+    "inicio": BASE_DIR / "assets" / "sons" / "Tela de Start 8-Bit.mp3",
+    "aventura": BASE_DIR / "assets" / "sons" / "Rota da Aventura 8-Bit (Calm).mp3",
+    "batalha": BASE_DIR / "assets" / "sons" / "Intense 8-Bit Battle.mp3",
+}
+trilha_atual = None
+
+
+def tocar_trilha(nome):
+    global trilha_atual
+    caminho = TRILHAS[nome]
+    if trilha_atual == caminho and pygame.mixer.music.get_busy():
+        return
+
+    pygame.mixer.music.load(str(caminho))
+    pygame.mixer.music.play(-1)
+    trilha_atual = caminho
+
+
+def atualizar_trilha_do_estado():
+    if estado_jogo in ("TELA_INICIAL", "ZOOM_PLACA", "PLACA_CIN"):
+        tocar_trilha("inicio")
+    else:
+        tocar_trilha("aventura")
+
+
 mochila = Mochila()
 pokedex = Pokedex()
 
@@ -209,15 +235,20 @@ def iniciar_batalha_selvagem(cinmon_sprite, posicao_retorno=None):
 
     adversarios = [batalha.criar_cinmon(especie_adv, cinmon_sprite.nivel)]
 
-    resultado = batalha.executar_batalha(
-        tipo="selvagem",
-        adversarios=adversarios,
-        equipe_jgd=equipe_jogador,
-        inicial=inicial_escolhido,
-        tela_externa=tela,
-        relogio_externo=clock,
-        mochila_compartilhada=mochila,
-    )
+    tocar_trilha("batalha")
+    try:
+        resultado = batalha.executar_batalha(
+            tipo="selvagem",
+            adversarios=adversarios,
+            equipe_jgd=equipe_jogador,
+            inicial=inicial_escolhido,
+            tela_externa=tela,
+            relogio_externo=clock,
+            mochila_compartilhada=mochila,
+        )
+    finally:
+        if rodando:
+            atualizar_trilha_do_estado()
 
     sincronizar_mochila_do_combate()
 
@@ -350,6 +381,7 @@ def tratar_colisao_trava(sprite):
 
 rodando = True
 while rodando:
+    atualizar_trilha_do_estado()
     pos_mouse = pygame.mouse.get_pos()
 
     if estado_jogo == "MAPA" and cinmons_fugidos:
