@@ -33,13 +33,6 @@ TRILHAS = {
     "aventura": BASE_DIR / "assets" / "sons" / "Rota da Aventura 8-Bit (Calm).mp3",
     "batalha": BASE_DIR / "assets" / "sons" / "Intense 8-Bit Battle.mp3",
 }
-SOM_COLETA = pygame.mixer.Sound(
-    str(BASE_DIR / "assets" / "sons" / "Quick_pop_sound.mp3")
-)
-SOM_BOTAO = pygame.mixer.Sound(
-    str(BASE_DIR / "assets" / "sons" / "Button_click.mp3")
-)
-SOM_BOTAO.set_volume(0.2)
 trilha_atual = None
 
 
@@ -50,7 +43,6 @@ def tocar_trilha(nome):
         return
 
     pygame.mixer.music.load(str(caminho))
-    pygame.mixer.music.set_volume(0.2)
     pygame.mixer.music.play(-1)
     trilha_atual = caminho
 
@@ -60,88 +52,6 @@ def atualizar_trilha_do_estado():
         tocar_trilha("inicio")
     else:
         tocar_trilha("aventura")
-
-
-def tocar_som_interface(evento):
-    if evento.type == pygame.KEYDOWN:
-        tecla = evento.key
-
-        if estado_jogo == "TELA_INICIAL":
-            deve_tocar = tecla in (pygame.K_RETURN, pygame.K_SPACE, pygame.K_ESCAPE)
-        elif estado_jogo == "PLACA_CIN":
-            deve_tocar = tecla in (
-                pygame.K_LEFT,
-                pygame.K_RIGHT,
-                pygame.K_RETURN,
-                pygame.K_ESCAPE,
-            )
-        elif estado_jogo == "HISTORIA_INICIAL":
-            deve_tocar = tecla in (pygame.K_RETURN, pygame.K_SPACE)
-        elif estado_jogo == "MAPA":
-            deve_tocar = tecla == pygame.K_i
-            deve_tocar = deve_tocar or (
-                tecla == pygame.K_ESCAPE
-                and not arvore_dialogo
-                and not seletor_maleta.aberto
-            )
-            deve_tocar = deve_tocar or (
-                arvore_dialogo
-                and tecla in (pygame.K_SPACE, pygame.K_ESCAPE)
-            )
-            deve_tocar = deve_tocar or (
-                seletor_maleta.aberto
-                and tecla
-                in (
-                    pygame.K_LEFT,
-                    pygame.K_RIGHT,
-                    pygame.K_a,
-                    pygame.K_d,
-                    pygame.K_SPACE,
-                )
-            )
-        elif estado_jogo in (
-            "MOCHILA",
-            "CINDEX",
-            "EQUIPE_CINMON",
-            "MENU_PAUSA",
-            "GUIA_PAUSA",
-        ):
-            deve_tocar = tecla in (
-                pygame.K_UP,
-                pygame.K_DOWN,
-                pygame.K_LEFT,
-                pygame.K_RIGHT,
-                pygame.K_w,
-                pygame.K_a,
-                pygame.K_s,
-                pygame.K_d,
-                pygame.K_RETURN,
-                pygame.K_SPACE,
-                pygame.K_ESCAPE,
-            )
-        else:
-            deve_tocar = False
-
-        if deve_tocar:
-            SOM_BOTAO.play()
-    elif evento.type == pygame.MOUSEBUTTONDOWN and evento.button == 1:
-        clicou_botao = False
-        if estado_jogo == "TELA_INICIAL":
-            clicou_botao = ui.botao_jogar.collidepoint(evento.pos)
-        elif estado_jogo == "PLACA_CIN":
-            clicou_botao = (
-                ui.botao_voltar.collidepoint(evento.pos)
-                or ui.btn_confirmar_pers.collidepoint(evento.pos)
-                or any(card.collidepoint(evento.pos) for card in ui.cards_personagem)
-            )
-        elif estado_jogo == "GUIA_PAUSA":
-            clicou_botao = (
-                ui.btn_voltar_pag.collidepoint(evento.pos)
-                or ui.btn_avancar_pag.collidepoint(evento.pos)
-            )
-
-        if clicou_botao:
-            SOM_BOTAO.play()
 
 
 mochila = Mochila()
@@ -289,6 +199,37 @@ trava = TravaHistoria(
     mensagem_aviso='Ei! Venha falar comigo antes de entrar no estacionamento!'
 )
 
+# 1. Bloqueia a passagem entre os dois gramados (entrada do Bloco A)
+trava_bloco_a = TravaHistoria(
+    pos=pos_no_mapa(0.48, 0.31),
+    superficie=pygame.Surface((95, 45), pygame.SRCALPHA),
+    grupos=(),
+    flag_necessaria='escolheu_inicial',
+    personagem_aviso=prof_byte,
+    mensagem_aviso='Ei! Venha falar comigo antes de entrar no Bloco A!'
+)
+
+# Bloqueia a entrada superior do Bloco E (logo abaixo do bueiro e do piso tátil vermelho)
+trava_bloco_e = TravaHistoria(
+    pos=pos_no_mapa(0.34, 0.59),
+    superficie=pygame.Surface((130, 45), pygame.SRCALPHA),
+    grupos=(),
+    flag_necessaria='escolheu_inicial',
+    personagem_aviso=prof_byte,
+    mensagem_aviso='Ei! É perigoso ir para o Bloco E sem um CInMon!'
+)
+
+# 3. Bloqueia o corredor superior dentro do Bloco A (que leva ao Grad 5) até vencer a Raissa
+trava_grad_5 = TravaHistoria(
+    pos=(0, 0),
+    superficie=pygame.Surface((130, 50), pygame.SRCALPHA),
+    grupos=(),
+    flag_necessaria='venceu_raissa',
+    personagem_aviso=npc_bloco_a,
+    mensagem_aviso='O acesso ao Grad 5 está interditado! Derrote a Monitora Raissa no Bloco E primeiro.'
+)
+
+
 pos_flormaja = pos_aleatoria_estacionamento()
 pos_furia = pos_aleatoria_estacionamento([pos_flormaja])
 
@@ -319,7 +260,9 @@ progresso = {
     'pegou_maleta': False,
     'entregou_maleta': False,
     'escolheu_inicial': False,
-    'abriu_maleta': False
+    'abriu_maleta': False,
+    'venceu_raissa': False,
+    'venceu_lyoda': False,
 }
 inventario = {'cinball': 0, 'pocao': 0}
 inicial_escolhido = None
@@ -346,8 +289,8 @@ def sincronizar_mochila_para_batalha():
 
 
 def sincronizar_mochila_do_combate():
-    inventario['cinball'] = mochila.itens["Cinballs"]["quantidade"]
-    inventario['pocao'] = mochila.itens["Pocao"]["quantidade"]
+    inventario['cinball'] = batalha.itens_mochila["Cinballs"]["quantidade"]
+    inventario['pocao'] = batalha.itens_mochila["Pocao"]["quantidade"]
     mochila.itens["Cinballs"]["quantidade"] = inventario['cinball']
     mochila.itens["Pocao"]["quantidade"] = inventario['pocao']
 
@@ -392,8 +335,6 @@ def iniciar_batalha_selvagem(cinmon_sprite, posicao_retorno=None):
     if resultado == "sair":
         rodando = False
     elif resultado in ("captura", "vitoria"):
-        if resultado == "captura":
-            SOM_COLETA.play()
         if hasattr(cinmon_sprite, 'id_spawn'):
             coletados_ids.add(cinmon_sprite.id_spawn)
         cinmon_sprite.kill()
@@ -438,26 +379,37 @@ def sincronizar_cenario(cenario):
     sprites_travas.empty()
 
     if cenario == cenario_atual:
-        sprites_objetos_mapa.add(prof_byte,npc_estacionamento,npc_entrada_blovco_e)
-        sprites_colisao.add(prof_byte,npc_estacionamento,npc_entrada_blovco_e)
-        sprites_personagens.add(prof_byte,npc_estacionamento,npc_entrada_blovco_e)
+        sprites_objetos_mapa.add(prof_byte, npc_estacionamento, npc_entrada_blovco_e)
+        sprites_colisao.add(prof_byte, npc_estacionamento, npc_entrada_blovco_e)
+        sprites_personagens.add(prof_byte, npc_estacionamento, npc_entrada_blovco_e)
 
         if not progresso['pegou_maleta']:
             sprites_objetos_mapa.add(maleta)
             sprites_colisao.add(maleta)
         elif progresso['entregou_maleta']:
             posicionar_maleta_professor()
-
-
+        
         if not progresso['escolheu_inicial']:
-            sprites_objetos_mapa.add(trava)
-            sprites_colisao.add(trava)
-            sprites_travas.add(trava)
+            sprites_objetos_mapa.add(trava, trava_bloco_a, trava_bloco_e)
+            sprites_colisao.add(trava, trava_bloco_a, trava_bloco_e)
+            sprites_travas.add(trava, trava_bloco_a, trava_bloco_e)    
 
     elif cenario == "bloco_a":
         sprites_objetos_mapa.add(npc_bloco_a)
         sprites_colisao.add(npc_bloco_a)
         sprites_personagens.add(npc_bloco_a)
+
+        if not progresso['venceu_raissa']:
+            # Posiciona exatamente na entrada superior do Bloco A que leva ao Grad 5
+            x_porta = int(mapa.map_width * 0.58)
+            y_porta = int(mapa.map_height * 0.14)
+            trava_grad_5.rect.topleft = (x_porta, y_porta)
+            trava_grad_5.hitbox = trava_grad_5.rect.copy()
+
+            sprites_objetos_mapa.add(trava_grad_5)
+            sprites_colisao.add(trava_grad_5)
+            sprites_travas.add(trava_grad_5)
+        
 
     elif cenario == "grad_5":
         sprites_objetos_mapa.add(npc_grad_5,npc_prof_vilao)
@@ -544,6 +496,17 @@ def encerrar_dialogo(personagem):
             rodando = False
         elif res == "vitoria":
             progresso['venceu_raissa'] = True
+            for item_trava in list(sprites_travas):
+                if progresso.get(item_trava.flag_necessaria):
+                    item_trava.liberar()
+            criar_dialogo(
+                personagem,
+                falas_personalizadas=[
+                    "Droga... Você é mais forte do que parece.",
+                    "Pode seguir para o Grad 5, mas o Prof. Lyoda já está com tudo pronto!"
+                ],
+                avancar_historia=False,
+            )        
             mostrar_aviso("Você venceu a Monitora Raissa!")
         elif res == "derrota":
             for c in equipe_jogador:
@@ -591,8 +554,22 @@ def encerrar_dialogo(personagem):
 def tratar_colisao_trava(sprite):
     if isinstance(sprite, TravaHistoria):
         bloquear_jogador()
+        if sprite is trava_grad_5:
+            criar_dialogo(
+                sprite.personagem_aviso,
+                falas_personalizadas=[sprite.mensagem_aviso],
+                avancar_historia=False,
+            )
+            return
+
+        if sprite is trava_bloco_a:
+            local = "no Bloco A"
+        elif sprite is trava_bloco_e:
+            local = "no Bloco E"
+        else:
+            local = "no estacionamento"
         if not progresso['falou_professor']:
-            aviso_trava = "Ei! Venha falar comigo antes de entrar no estacionamento!"
+            aviso_trava = f"Ei! Venha falar comigo antes de entrar {local}!"
         elif not progresso['pegou_maleta']:
             aviso_trava = "Pegue a minha maleta perto da entrada antes de ir por aí!"
         else:
@@ -621,8 +598,6 @@ while rodando:
     for evento in pygame.event.get():
         if evento.type == pygame.QUIT:
             rodando = False
-
-        tocar_som_interface(evento)
 
         if estado_jogo == "TELA_INICIAL":
             acao_tela_inicial = ui.eventos_tela_inicial(evento)
@@ -656,10 +631,7 @@ while rodando:
                 abrir_mochila("MAPA")
 
             if arvore_dialogo:
-                if evento.type == pygame.KEYDOWN and evento.key in (
-                    pygame.K_SPACE,
-                    pygame.K_ESCAPE,
-                ):
+                if evento.type == pygame.KEYDOWN and evento.key == pygame.K_SPACE:
                     arvore_dialogo.avancar()
 
             elif seletor_maleta.aberto:
@@ -741,9 +713,6 @@ while rodando:
                             mostrar_aviso("Você pegou a maleta! Leve-a até o Prof. Byte.")
                         interagiu = True
 
-                    if interagiu:
-                        SOM_BOTAO.play()
-
                     if not interagiu:
                         cinmon_proximo = next(
                             (
@@ -755,7 +724,6 @@ while rodando:
                             None
                         )
                         if cinmon_proximo:
-                            SOM_BOTAO.play()
                             iniciar_batalha_selvagem(
                                 cinmon_proximo,
                                 (jogador.player_x, jogador.player_y),
@@ -766,14 +734,9 @@ while rodando:
                             )
                             antes_vivos = list(itens_chao)
                             mensagem = tentativa_coletar(rect_jogador, itens_chao, inventario, {})
-                            coletou_item = False
                             for item_sprite in antes_vivos:
-                                if not item_sprite.alive():
-                                    coletou_item = True
-                                    if hasattr(item_sprite, 'id_spawn'):
-                                        coletados_ids.add(item_sprite.id_spawn)
-                            if coletou_item:
-                                SOM_COLETA.play()
+                                if not item_sprite.alive() and hasattr(item_sprite, 'id_spawn'):
+                                    coletados_ids.add(item_sprite.id_spawn)
                             if mensagem:
                                 sincronizar_mochila_para_batalha()
                                 mostrar_aviso(mensagem)
