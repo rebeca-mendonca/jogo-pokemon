@@ -89,14 +89,6 @@ def carregar_sprite(caminho, tamanho):
     return pygame.transform.scale(img, tamanho)
 
 
-def normalizar_especie(nome):
-    aliases = {
-        "Largatixe": "Lagartixe",
-        "Foguara": "Foguará",
-    }
-    return aliases.get(nome, nome)
-
-
 ui = GerenciadorTelas()
 jogador = Jogador()
 mapa = Mapa()
@@ -142,32 +134,53 @@ npc_bloco_a = Npc(
     id_personagem='NpcBlocoA', 
     dados_personagem=DADOS_NPCS['NpcBlocoA'],
     nome='npc_1.png',
-    posicao=(388,440))
+    posicao=(388,440),
+    escala=(64*1.5,64*1.5))
 
 npc_estacionamento = Npc(
     id_personagem='NpcEstacionamento', 
     dados_personagem=DADOS_NPCS['NpcEstacionamento'],
     nome='npc_2.png',
-    posicao=(309,618))
+    posicao=(309,618),
+    escala=(64*1.5,64*1.5))
 
 npc_grad_5 = Npc(
     id_personagem='NpcGrad5',
     dados_personagem=DADOS_NPCS['NpcGrad5'],
     nome='npc_3.png',
-    posicao=(106,568))
+    posicao=(106,568),
+    escala=(64*1.5,64*1.5))
 
 npc_entrada_blovco_e = Npc(
     id_personagem='NpcEntrabaBlocoE',
     dados_personagem=DADOS_NPCS['NpcEntrabaBlocoE'],
     nome='npc_4.png',
-    posicao=(375*1.5,779*1.5)
+    posicao=(375*1.5,779*1.5),
+    escala=(64*1.5,64*1.5)
 )
 
 npc_dentro_bloco_e = Npc(
     id_personagem='NpcBlocoE',
-    dados_personagem=DADOS_NPCS,
+    dados_personagem=DADOS_NPCS['NpcBlocoE'],
     nome='npc_5.png',
-    posicao=(1133*1.5,488*1.5)
+    posicao=(1133*0.7,488*0.7),
+    escala=(64*1.8,64*1.8)
+)
+
+npc_raissa = Npc(
+    id_personagem='NpcRaissa',
+    dados_personagem=DADOS_NPCS['NpcRaissa'],
+    nome='raissa_pixelart.png',
+    posicao=(177*0.7,478*0.7),
+    escala=(64*1.5,64*1.5)
+)
+
+npc_prof_vilao = Npc(
+    id_personagem='NpcProfVilao',
+    dados_personagem=DADOS_NPCS['NpcProfVilao'],
+    nome='professor_pixel_art (2).png',
+    posicao=(747*0.75,394*0.75),
+    escala=(64,64)
 )
 
 maleta = Maleta(
@@ -216,6 +229,7 @@ progresso = {
     'pegou_maleta': False,
     'entregou_maleta': False,
     'escolheu_inicial': False,
+    'abriu_maleta': False
 }
 inventario = {'cinball': 0, 'pocao': 0}
 inicial_escolhido = None
@@ -244,7 +258,8 @@ def sincronizar_mochila_para_batalha():
 def sincronizar_mochila_do_combate():
     inventario['cinball'] = mochila.itens["Cinballs"]["quantidade"]
     inventario['pocao'] = mochila.itens["Pocao"]["quantidade"]
-
+    mochila.itens["Cinballs"]["quantidade"] = inventario['cinball']
+    mochila.itens["Pocao"]["quantidade"] = inventario['pocao']
 
 def sincronizar_inventario_da_mochila():
     inventario['cinball'] = mochila.itens["Cinballs"]["quantidade"]
@@ -261,7 +276,7 @@ def iniciar_batalha_selvagem(cinmon_sprite, posicao_retorno=None):
     bloquear_jogador()
     sincronizar_mochila_para_batalha()
 
-    especie_adv = normalizar_especie(cinmon_sprite.nome)
+    especie_adv = cinmon_sprite.nome
     if especie_adv not in batalha.especies_cinmon:
         mostrar_aviso(f"Espécie {especie_adv} não cadastrada na batalha!")
         return
@@ -341,6 +356,7 @@ def sincronizar_cenario(cenario):
         elif progresso['entregou_maleta']:
             posicionar_maleta_professor()
 
+
         if not progresso['escolheu_inicial']:
             sprites_objetos_mapa.add(trava)
             sprites_colisao.add(trava)
@@ -352,14 +368,14 @@ def sincronizar_cenario(cenario):
         sprites_personagens.add(npc_bloco_a)
 
     elif cenario == "grad_5":
-        sprites_objetos_mapa.add(npc_grad_5)
-        sprites_colisao.add(npc_grad_5)
-        sprites_personagens.add(npc_grad_5)
+        sprites_objetos_mapa.add(npc_grad_5,npc_prof_vilao)
+        sprites_colisao.add(npc_grad_5, npc_prof_vilao)
+        sprites_personagens.add(npc_grad_5, npc_prof_vilao)
 
     elif cenario == "bloco_e":
-        sprites_objetos_mapa.add(npc_dentro_bloco_e)
-        sprites_colisao.add(npc_dentro_bloco_e)
-        sprites_personagens.add(npc_dentro_bloco_e)
+        sprites_objetos_mapa.add(npc_dentro_bloco_e, npc_raissa)
+        sprites_colisao.add(npc_dentro_bloco_e, npc_raissa)
+        sprites_personagens.add(npc_dentro_bloco_e, npc_raissa)
 
     chave_normalizada = str(cenario).lower().replace(" ", "_")
     lista_itens = coletaveis_por_cenario.get(cenario) or coletaveis_por_cenario.get(chave_normalizada, [])
@@ -399,10 +415,11 @@ def criar_dialogo(personagem, falas_personalizadas=None, avancar_historia=False)
 
 
 def encerrar_dialogo(personagem):
-    global arvore_dialogo, dialogo_avanca_historia
+    global arvore_dialogo, dialogo_avanca_historia, rodando
     arvore_dialogo = None
     deve_avancar = dialogo_avanca_historia
     dialogo_avanca_historia = False
+    id_npc = getattr(personagem, 'id_personagem', None)
 
     if deve_avancar and getattr(personagem, 'id_personagem', None) == 'ProfByte':
         if not progresso['falou_professor']:
@@ -412,7 +429,72 @@ def encerrar_dialogo(personagem):
             posicionar_maleta_professor()
             bloquear_jogador()
             seletor_maleta.aberto = True
+        else:
+            criar_dialogo(
+                personagem,
+                falas_personalizadas=DADOS_NPCS['ProfByte']['dialogo']['abriu_maleta'],
+                avancar_historia=False)    
 
+    elif id_npc == 'NpcRaissa' and not progresso.get('venceu_raissa'):
+        sincronizar_mochila_para_batalha()
+        tocar_trilha("batalha")
+        try:
+            res = batalha.batalha_raissa(
+                equipe_jgd=equipe_jogador,
+                tela_externa=tela,
+                relogio_externo=clock,
+            )
+        finally:
+            if rodando:
+                atualizar_trilha_do_estado()
+        sincronizar_mochila_do_combate()
+        if res == "sair":
+            rodando = False
+        elif res == "vitoria":
+            progresso['venceu_raissa'] = True
+            mostrar_aviso("Você venceu a Monitora Raissa!")
+        elif res == "derrota":
+            for c in equipe_jogador:
+                c["hp"] = c["hp_max"]
+            criar_dialogo(
+                personagem,
+                falas_personalizadas=[
+                    "Haha! Eu avisei que ninguém passa pelo Bloco E tão fácil assim.",
+                    "Recupere suas forças e tente de novo quando estiver pronto!" 
+                ],
+                avancar_historia=False
+            )                            
+
+    elif id_npc == 'NpcProfVilao' and not progresso.get('venceu_lyoda'):
+        sincronizar_mochila_para_batalha()
+        tocar_trilha('batalha')
+        try:
+            res = batalha.batalha_lyoda(
+                inicial=inicial_escolhido,
+                equipe_jgd=equipe_jogador,
+                tela_externa=tela,
+                relogio_externo=clock,
+            )
+        finally:
+            if rodando:
+                atualizar_trilha_do_estado()
+            sincronizar_mochila_do_combate()
+            if res == "sair":
+                rodando = False
+            elif res == "vitoria":
+                progresso['venceu_lyoda'] = True
+                criar_dialogo(
+                    personagem,
+                    falas_personalizadas=[
+                        "Impossível... Sua equipe superou todos os casos de teste do Dikastis!",
+                        "A rede do CIn está livre novamente. Você é o verdadeiro Mestre CInMon!"
+                    ],
+                    avancar_historia=False,
+                )
+            elif res == "derrota":
+                for c in equipe_jogador:
+                    c["hp"] = c["hp_max"]
+                mostrar_aviso("Você foi derrotado pelo Prof. Lyoda! Seus CInMons foram recuperados.")                    
 
 def tratar_colisao_trava(sprite):
     if isinstance(sprite, TravaHistoria):
@@ -490,9 +572,12 @@ while rodando:
                     elif evento.key in (pygame.K_RIGHT, pygame.K_d):
                         seletor_maleta.navegar(1)
                     elif evento.key == pygame.K_SPACE:
-                        escolhido = normalizar_especie(seletor_maleta.confirmar())
+                        escolhido = seletor_maleta.confirmar()
                         inicial_escolhido = escolhido
                         equipe_jogador = [batalha.criar_cinmon(escolhido, 5)]
+                        batalha.equipe_jogador = equipe_jogador
+                        batalha.inicial_escolhido = escolhido
+                        tela_equipe_cinmon.equipe = equipe_jogador
 
                         progresso['escolheu_inicial'] = True
                         inventario['cinball'] += 5
