@@ -10,7 +10,7 @@ CORES_TIPO = {
 TIPOS_INICIAIS = {
     'Charcabrás': 'Fogo',
     'Teuthis': 'Água',
-    'Largatixe': 'Grama',
+    'Lagartixe': 'Grama',
 }
 
 
