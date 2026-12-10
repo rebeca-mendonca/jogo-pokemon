@@ -1,7 +1,10 @@
 import pygame
 
 #(x,y,largura,altura)
-OBSTACULOS = {'bloco_a': [pygame.Rect(234,742,56,93)], #lixeira
+OBSTACULOS = {'bloco_a': [pygame.Rect(234,742,56,93), #lixeira
+                     pygame.Rect(234,850,120,200),#escada
+                     pygame.Rect(380,935,35,80)],#planta
+
              'grad_5': [pygame.Rect(344,519,125,274), #mesa de baixo primera coluna
                        pygame.Rect(594,515,127,288), #mesa de baixo segunda coluna
                        pygame.Rect(837,519,134,283), #mesa de baixo terceira coluna
@@ -19,13 +22,10 @@ OBSTACULOS = {'bloco_a': [pygame.Rect(234,742,56,93)], #lixeira
                         pygame.Rect(63,325,59,78) #lixeira  
                        ],
              'cin': [pygame.Rect(269,810,362,376), #buraco preto de baixo
-                    pygame.Rect(33,83,62,96), #buraco pequeno de cima
+                    pygame.Rect(33,83,77,110), #buraco pequeno de cima
                     pygame.Rect(119,45,216,84), #parte vermelha do lado do buraco pequeno
                     pygame.Rect(317,47,807,355), #buraco grandão de cima
-                    pygame.Rect(43,302,97,73), #primeira vaga de cima pra baixo
-                    pygame.Rect(215,428,78,66), #segunda vaga seguindo a mesma ordem
-                    pygame.Rect(59,551,84,66), #terceira vaga mesma ordem e tals
-                    pygame.Rect(213,621,81,68), #quarta vaga
-                    pygame.Rect(59,884,83,54), #quinta vaga
-                    pygame.Rect(59,992,84,55) #sexta vaga
+                    pygame.Rect(295,280,200,150),
+                    pygame.Rect(317,215,215,232),#lado esquerdo da entrada do bloco_a
+                    pygame.Rect(657,215,285,232)#lado direito da entrada do bloco_a
                    ] }
