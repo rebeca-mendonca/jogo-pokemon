@@ -16,9 +16,9 @@ duracao_aparecimento = 500
 LIMITE_EQUIPE = 4
 
 EVOLUCOES = {
-    "Charcabrás": ("Charcará", 20),
-    "Teuthis": ("Vampteuth", 20),
-    "Lagartixe": ("Teiu", 20),
+    "Charcabrás": ("Charcará", 5),
+    "Teuthis": ("Vampteuth", 5),
+    "Lagartixe": ("Teiu", 5),
 }
 
 # --- 1. DADOS DAS ESPÉCIES ---
@@ -41,44 +41,44 @@ def criar_especie(tipo, hp_base, arq, tam_jgd, tam_adv, pos_jgd, pos_adv, ataque
 
 atq_fogo_base = {
     1: ("Brasa", 25, 15),
-    5: ("Penas de Lava", 20, 20),
-    10: ("Lança-chamas", 10, 30),
+    3: ("Penas de Lava", 20, 20),
+    5: ("Lança-chamas", 10, 30),
 }
 atq_agua_lula = {
     1: ("Nuvem Paralisante", 25, 15),
-    5: ("Bolhas de Energia", 20, 20),
-    10: ("Jato d'Agua", 10, 30),
-    25: ("Último Abraço", 5, 55),
+    3: ("Bolhas de Energia", 20, 20),
+    5: ("Jato d'Agua", 10, 30),
+    7: ("Último Abraço", 5, 55),
 }
 atq_grama_lagarto = {
     1: ("mordida", 25, 15),
-    5: ("chicote de vinha", 20, 20),
-    10: ("lança-pinho", 10, 30),
-    25: ("Navalha de folha", 5, 50),
+    3: ("chicote de vinha", 20, 20),
+    5: ("lança-pinho", 10, 30),
+    7: ("Navalha de folha", 5, 50),
 }
 
 especies_cinmon = {
     "Charcabrás": criar_especie("Fogo", 15, "charcabras", 300, 200, (30, 150), (620, 50), {
-        **atq_fogo_base, 25: ("Chute em Chamas", 5, 50)
+        **atq_fogo_base, 10: ("Chute em Chamas", 5, 50)
     }),
     "Charcará": criar_especie("Fogo", 15, "charcara", 600, 400, (-50, 60), (530, -60), {
-        **atq_fogo_base, 25: ("Chute em Chamas", 5, 50)
+        **atq_fogo_base, 10: ("Chute em Chamas", 5, 50)
     }),
     "Foguará": criar_especie("Fogo", 15, "foguara", 500, 300, (-50, 70), (590, -10), {
-        1: ("Brasa", 25, 15), 5: ("mordida flamejante", 20, 20),
-        10: ("Lança-chamas", 10, 30), 25: ("Chute em Chamas", 5, 50),
+        1: ("Brasa", 25, 15), 3: ("mordida flamejante", 20, 20),
+        5: ("Lança-chamas", 10, 30), 10: ("Chute em Chamas", 5, 50),
     }),
     "Vampteuth": criar_especie("Água", 17, "vampteuth", 400, 300, (0, 140), (580, -10), atq_agua_lula),
     "Teuthis": criar_especie("Água", 17, "teuthis", 600, 400, (-50, 60), (550, -40), atq_agua_lula),
     "Fúria": criar_especie("Água", 16, "furia", 500, 300, (-50, 100), (580, -10), {
-        1: ("mordida", 25, 15), 5: ("Bolha", 20, 20),
-        10: ("Cabeçada", 10, 30), 25: ("jato d'Agua", 5, 50),
+        1: ("mordida", 25, 15), 3: ("Bolha", 20, 20),
+        5: ("Cabeçada", 10, 30), 10: ("jato d'Agua", 5, 50),
     }),
     "Lagartixe": criar_especie("Grama", 18, "lagartixe", 300, 200, (40, 200), (630, 40), atq_grama_lagarto),
     "Teiu": criar_especie("Grama", 18, "teiu", 400, 300, (-10, 150), (580, -10), atq_grama_lagarto),
     "Flormaja": criar_especie("Grama", 18, "flormaja", 300, 200, (20, 200), (630, 50), {
-        1: ("polém sonífero", 25, 15), 5: ("chicote de vinha", 20, 20),
-        10: ("lança-pinho", 10, 30), 20: ("Navalha de folha", 5, 50),
+        1: ("polém sonífero", 25, 15), 3: ("chicote de vinha", 20, 20),
+        5: ("lança-pinho", 10, 30), 10: ("Navalha de folha", 5, 50),
     }),
 }
 
@@ -240,7 +240,7 @@ def desenhar_barra_xp(xp, x, y, largura, altura):
     pygame.draw.rect(tela, (20, 20, 30), (x, y, largura, altura), 1)
 
 # --- 4. EQUIPES (JOGADOR, SELVAGENS E TREINADORES) ---
-def criar_equipe_jogador_padrao(inicial="Charcará"):
+def criar_equipe_jogador_padrao(inicial="Lagartixe"):
     return [
         criar_cinmon(inicial, 5),
     ]
@@ -1204,6 +1204,6 @@ def batalha_lyoda(inicial=None, equipe_jgd=None, tela_externa=None, relogio_exte
 if __name__ == "__main__":
     # Execução direta para teste (sem telas de escolha):
     # troque entre batalha_selvagem(), batalha_raissa() ou batalha_lyoda()
-    resultado = batalha_lyoda()
+    resultado = batalha_selvagem()
     print("Resultado da batalha:", resultado)
     pygame.quit()
