@@ -1,6 +1,8 @@
 import pygame
-from constants import LARGURA, ALTURA, cenarios, cenario_atual, borda, LARGURA_JOGADOR, ALTURA_JOGADOR
+from constants import LARGURA, ALTURA, cenarios, cenario_atual, borda, LARGURA_JOGADOR, ALTURA_JOGADOR, MATO_ALTO, CHANCE_ENCONTRO, INTERVALO_ENCONTRO
 from pathlib import Path
+from classes.colisoes.colisao import create_player_hitbox
+import random
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 
@@ -12,6 +14,9 @@ class Mapa:
 
         self.cenario_atual = cenario_atual
         self.carregar_cenario(self.cenario_atual)
+
+        self.ultimo_encontro = pygame.time.get_ticks()
+        self.intervalo_encontro = INTERVALO_ENCONTRO
 
     def carregar_cenario(self, cenario):
         self.cenario_atual = cenario
@@ -47,17 +52,17 @@ class Mapa:
 
         jogador.animacao()#atualiza a animacao do jogador
         player_rect = pygame.Rect(jogador.player_x, jogador.player_y, jogador.player_width, jogador.player_height)
-        
-        
+       
+       
         for porta in cenarios[self.cenario_atual]['portas'].values():
-    
+   
             if player_rect.colliderect(porta['desenho_porta']):
-    
+   
                 origem = self.cenario_atual
                 destino = porta['destino']
                 self.carregar_cenario(porta['destino'])
                 jogador.player_x, jogador.player_y = cenarios[origem]['spawns'][destino]
-    
+   
                 break
 
         self.camera_x, self.camera_y = self.update_camera(jogador.player_x, jogador.player_y)
@@ -65,9 +70,32 @@ class Mapa:
     def desenhar(self, tela, jogador):
         #limpa a tela
         tela.fill('black')
-    
+   
         #desenha o mapa considerando a camera
         tela.blit(self.background, (-self.camera_x, -self.camera_y))
-    
+   
         #desenha o personagem
         jogador.draw_player(tela, jogador.direction, self.camera_x, self.camera_y)
+
+    def encontro_mato_alto(self, jogador, posicao_anterior):
+        posicao_atual = (jogador.player_x, jogador.player_y)
+
+        #evitar a possibilidade conseguir enqt está parado no limite do mapa
+        if posicao_anterior == posicao_atual:
+            return False
+
+        tempo_atual = pygame.time.get_ticks()
+
+        if tempo_atual - self.ultimo_encontro < self.intervalo_encontro:
+            return False
+
+        hitbox = create_player_hitbox(jogador.player_x, jogador.player_y, jogador.player_width, jogador.player_height)
+        for mato in MATO_ALTO.get(self.cenario_atual, []):
+
+            if hitbox.colliderect(mato):
+                if random.random() < CHANCE_ENCONTRO:
+                    self.ultimo_encontro = tempo_atual
+                    return True
+                return False
+
+        return False
