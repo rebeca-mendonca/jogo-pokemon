@@ -55,6 +55,56 @@ conversar com NPCs, obter itens, capturar CInMons e avançar até os confrontos
 com Raissa e Lyoda. A equipe, os itens e o combate são conectados para que as
 ações feitas durante a exploração tenham efeito nas batalhas.
 
+### Arquivos
+
+```text
+```CINMON/ Destino CInistro
+│
+├── assets
+│    ├── imagens
+│    │    ├── background
+│    │    ├── cenarios
+│    │    ├── cinmons
+│    │    ├── itens
+│    │    ├── personagens
+│    │    └── CInmon
+│    └── sons
+├── batalha
+│    ├── main.py
+│    └── save_cinmon.json
+│
+├── classes
+│    ├── colisoes
+│    │    ├── colisao.py
+│    │    └── obstaculos.py
+│    ├── batalha.py
+│    ├── cindex.py
+│    ├── coletaveis.py
+│    ├── dados_npc.py
+│    ├── dialogo.py
+│    ├── entidades_npc.py
+│    ├── equipe_cinmon.py
+│    ├── jogador.py
+│    ├── maleta.py
+│    ├── mapa.py
+│    ├── mochila.py
+│    ├── npc.py
+│    ├── travas.py
+│    └── ui_telas.py
+│
+├── utils
+│    └── helpers.py
+│
+├── .gitignore
+├── README.md
+├── constants.py
+└── main.py```
+```
+
+Os fundos quadriculados/brancos das imagens de origem foram removidos nas bordas
+para gerar PNGs com transparência. Revise os sprites; se algum detalhe de fundo
+tiver permanecido, podemos ajustar a máscara.
+
 
 ## Ferramentas, bibliotecas e justificativas
 
@@ -97,14 +147,11 @@ ações feitas durante a exploração tenham efeito nas batalhas.
 
 
 ## Capturas de tela
+Sistema em Funcionamento
 
-Adicionar as capturas reais do jogo nos espaços abaixo para formar a galeria.
-Sugestão: salvar os arquivos em `docs/capturas/` e substituir os marcadores
-pelos caminhos das imagens.
-
-1. **Tela inicial e seleção do personagem** — _captura a adicionar_
-2. **Exploração do mapa e interação com NPCs** — _captura a adicionar_
-3. **Batalha ou CIndex** — _captura a adicionar_
+<img width="1456" height="821" alt="imageg 3" src="https://github.com/user-attachments/assets/aa6875d9-8bc0-42d3-b43c-0b30aff568ac" />
+<img width="1454" height="804" alt="image (2)" src="https://github.com/user-attachments/assets/cffb74df-1fd4-4eba-bf6d-b2dba045586a" />
+<img width="1456" height="820" alt="image (4" src="https://github.com/user-attachments/assets/9dea8314-1644-4784-928a-165606545ca5" />
 
 
 ## Desafios e lições aprendidas
@@ -193,58 +240,7 @@ python main.py
 - Na tela de fim da batalha, **Enter/Espaço** ou clique fecha a batalha.
 
 
-## 5. Arquivos
-
-```text
-```CINMON/ Destino CInistro
-│
-├── assets
-│    ├── imagens
-│    │    ├── background
-│    │    ├── cenarios
-│    │    ├── cinmons
-│    │    ├── itens
-│    │    ├── personagens
-│    │    └── CInmon
-│    └── sons
-├── batalha
-│    ├── main.py
-│    └── save_cinmon.json
-│
-├── classes
-│    ├── colisoes
-│    │    ├── colisao.py
-│    │    └── obstaculos.py
-│    ├── batalha.py
-│    ├── cindex.py
-│    ├── coletaveis.py
-│    ├── dados_npc.py
-│    ├── dialogo.py
-│    ├── entidades_npc.py
-│    ├── equipe_cinmon.py
-│    ├── jogador.py
-│    ├── maleta.py
-│    ├── mapa.py
-│    ├── mochila.py
-│    ├── npc.py
-│    ├── travas.py
-│    └── ui_telas.py
-│
-├── utils
-│    └── helpers.py
-│
-├── .gitignore
-├── README.md
-├── constants.py
-└── main.py```
-```
-
-Os fundos quadriculados/brancos das imagens de origem foram removidos nas bordas
-para gerar PNGs com transparência. Revise os sprites; se algum detalhe de fundo
-tiver permanecido, podemos ajustar a máscara.
-
-
-## 6. Próximas etapas
+## 5. Próximas etapas
 
 1. Separar dados dos CINMON e ataques em arquivos JSON.
 2. Adicionar animações de ataque e efeitos de dano.
@@ -254,24 +250,9 @@ tiver permanecido, podemos ajustar a máscara.
 6. Publicar a versão web usando GitHub Pages.
 
 
-## 7. Navegador e GitHub
+## 6. Navegador e GitHub
 
 Primeiro teste localmente com `python main.py`. Depois que o protótipo estiver
 estável, vamos adaptar o loop principal para o modo assíncrono exigido pelo
 Pygbag e preparar a publicação. O GitHub guarda o código; GitHub Pages hospeda
 os arquivos web gerados, não executa Python/Pygame diretamente.
-
-## 8. Bibliotecas utilizada
-
-pygame (pygame-ce)
-sys
-os
-pathlib
-json
-random
-
-## 9. Sistema em Funcionamento
-<img width="1456" height="821" alt="imageg 3" src="https://github.com/user-attachments/assets/aa6875d9-8bc0-42d3-b43c-0b30aff568ac" />
-<img width="1454" height="804" alt="image (2)" src="https://github.com/user-attachments/assets/cffb74df-1fd4-4eba-bf6d-b2dba045586a" />
-<img width="1456" height="820" alt="image (4" src="https://github.com/user-attachments/assets/9dea8314-1644-4784-928a-165606545ca5" />
-
