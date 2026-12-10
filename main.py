@@ -24,6 +24,10 @@ pygame.init()
 BASE_DIR = Path(__file__).resolve().parent
 
 tela = pygame.display.set_mode((LARGURA, ALTURA), pygame.SCALED)
+icone = pygame.image.load(
+    str(BASE_DIR / "assets" / "imagens" / "itens" / "cinbaball.png")
+).convert_alpha()
+pygame.display.set_icon(pygame.transform.scale(icone, (32, 32)))
 pygame.display.set_caption("CInMons: Destino Cinistro")
 clock = pygame.time.Clock()
 
