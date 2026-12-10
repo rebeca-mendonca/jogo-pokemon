@@ -33,6 +33,13 @@ TRILHAS = {
     "aventura": BASE_DIR / "assets" / "sons" / "Rota da Aventura 8-Bit (Calm).mp3",
     "batalha": BASE_DIR / "assets" / "sons" / "Intense 8-Bit Battle.mp3",
 }
+SOM_COLETA = pygame.mixer.Sound(
+    str(BASE_DIR / "assets" / "sons" / "Quick_pop_sound.mp3")
+)
+SOM_BOTAO = pygame.mixer.Sound(
+    str(BASE_DIR / "assets" / "sons" / "Button_click.mp3")
+)
+SOM_BOTAO.set_volume(0.2)
 trilha_atual = None
 
 
@@ -43,6 +50,7 @@ def tocar_trilha(nome):
         return
 
     pygame.mixer.music.load(str(caminho))
+    pygame.mixer.music.set_volume(0.2)
     pygame.mixer.music.play(-1)
     trilha_atual = caminho
 
@@ -52,6 +60,88 @@ def atualizar_trilha_do_estado():
         tocar_trilha("inicio")
     else:
         tocar_trilha("aventura")
+
+
+def tocar_som_interface(evento):
+    if evento.type == pygame.KEYDOWN:
+        tecla = evento.key
+
+        if estado_jogo == "TELA_INICIAL":
+            deve_tocar = tecla in (pygame.K_RETURN, pygame.K_SPACE, pygame.K_ESCAPE)
+        elif estado_jogo == "PLACA_CIN":
+            deve_tocar = tecla in (
+                pygame.K_LEFT,
+                pygame.K_RIGHT,
+                pygame.K_RETURN,
+                pygame.K_ESCAPE,
+            )
+        elif estado_jogo == "HISTORIA_INICIAL":
+            deve_tocar = tecla in (pygame.K_RETURN, pygame.K_SPACE)
+        elif estado_jogo == "MAPA":
+            deve_tocar = tecla == pygame.K_i
+            deve_tocar = deve_tocar or (
+                tecla == pygame.K_ESCAPE
+                and not arvore_dialogo
+                and not seletor_maleta.aberto
+            )
+            deve_tocar = deve_tocar or (
+                arvore_dialogo
+                and tecla in (pygame.K_SPACE, pygame.K_ESCAPE)
+            )
+            deve_tocar = deve_tocar or (
+                seletor_maleta.aberto
+                and tecla
+                in (
+                    pygame.K_LEFT,
+                    pygame.K_RIGHT,
+                    pygame.K_a,
+                    pygame.K_d,
+                    pygame.K_SPACE,
+                )
+            )
+        elif estado_jogo in (
+            "MOCHILA",
+            "CINDEX",
+            "EQUIPE_CINMON",
+            "MENU_PAUSA",
+            "GUIA_PAUSA",
+        ):
+            deve_tocar = tecla in (
+                pygame.K_UP,
+                pygame.K_DOWN,
+                pygame.K_LEFT,
+                pygame.K_RIGHT,
+                pygame.K_w,
+                pygame.K_a,
+                pygame.K_s,
+                pygame.K_d,
+                pygame.K_RETURN,
+                pygame.K_SPACE,
+                pygame.K_ESCAPE,
+            )
+        else:
+            deve_tocar = False
+
+        if deve_tocar:
+            SOM_BOTAO.play()
+    elif evento.type == pygame.MOUSEBUTTONDOWN and evento.button == 1:
+        clicou_botao = False
+        if estado_jogo == "TELA_INICIAL":
+            clicou_botao = ui.botao_jogar.collidepoint(evento.pos)
+        elif estado_jogo == "PLACA_CIN":
+            clicou_botao = (
+                ui.botao_voltar.collidepoint(evento.pos)
+                or ui.btn_confirmar_pers.collidepoint(evento.pos)
+                or any(card.collidepoint(evento.pos) for card in ui.cards_personagem)
+            )
+        elif estado_jogo == "GUIA_PAUSA":
+            clicou_botao = (
+                ui.btn_voltar_pag.collidepoint(evento.pos)
+                or ui.btn_avancar_pag.collidepoint(evento.pos)
+            )
+
+        if clicou_botao:
+            SOM_BOTAO.play()
 
 
 mochila = Mochila()
@@ -287,6 +377,8 @@ def iniciar_batalha_selvagem(cinmon_sprite, posicao_retorno=None):
     if resultado == "sair":
         rodando = False
     elif resultado in ("captura", "vitoria"):
+        if resultado == "captura":
+            SOM_COLETA.play()
         if hasattr(cinmon_sprite, 'id_spawn'):
             coletados_ids.add(cinmon_sprite.id_spawn)
         cinmon_sprite.kill()
@@ -448,6 +540,8 @@ while rodando:
         if evento.type == pygame.QUIT:
             rodando = False
 
+        tocar_som_interface(evento)
+
         if estado_jogo == "TELA_INICIAL":
             acao_tela_inicial = ui.eventos_tela_inicial(evento)
             if acao_tela_inicial == "SAIR":
@@ -480,7 +574,10 @@ while rodando:
                 abrir_mochila("MAPA")
 
             if arvore_dialogo:
-                if evento.type == pygame.KEYDOWN and evento.key == pygame.K_SPACE:
+                if evento.type == pygame.KEYDOWN and evento.key in (
+                    pygame.K_SPACE,
+                    pygame.K_ESCAPE,
+                ):
                     arvore_dialogo.avancar()
 
             elif seletor_maleta.aberto:
@@ -559,6 +656,9 @@ while rodando:
                             mostrar_aviso("Você pegou a maleta! Leve-a até o Prof. Byte.")
                         interagiu = True
 
+                    if interagiu:
+                        SOM_BOTAO.play()
+
                     if not interagiu:
                         cinmon_proximo = next(
                             (
@@ -570,6 +670,7 @@ while rodando:
                             None
                         )
                         if cinmon_proximo:
+                            SOM_BOTAO.play()
                             iniciar_batalha_selvagem(
                                 cinmon_proximo,
                                 (jogador.player_x, jogador.player_y),
@@ -580,9 +681,14 @@ while rodando:
                             )
                             antes_vivos = list(itens_chao)
                             mensagem = tentativa_coletar(rect_jogador, itens_chao, inventario, {})
+                            coletou_item = False
                             for item_sprite in antes_vivos:
-                                if not item_sprite.alive() and hasattr(item_sprite, 'id_spawn'):
-                                    coletados_ids.add(item_sprite.id_spawn)
+                                if not item_sprite.alive():
+                                    coletou_item = True
+                                    if hasattr(item_sprite, 'id_spawn'):
+                                        coletados_ids.add(item_sprite.id_spawn)
+                            if coletou_item:
+                                SOM_COLETA.play()
                             if mensagem:
                                 sincronizar_mochila_para_batalha()
                                 mostrar_aviso(mensagem)

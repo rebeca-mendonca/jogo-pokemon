@@ -93,6 +93,18 @@ raissa_img = None
 lyoda_img = None
 fonte = fonte_media = fonte_pequena = None
 textos_opcoes = []
+som_botao = None
+
+
+def tocar_som_botao():
+    global som_botao
+    if som_botao is None:
+        caminho = os.path.join(
+            os.path.dirname(BASE_DIR), "assets", "sons", "Button_click.mp3"
+        )
+        som_botao = pygame.mixer.Sound(caminho)
+        som_botao.set_volume(0.2)
+    som_botao.play()
 
 def carregar_img(caminho, tamanho):
     return pygame.transform.scale(
@@ -631,11 +643,12 @@ def executar_batalha(
     if not pygame.get_init():
         pygame.init()
 
-    tela = tela_externa or pygame.display.get_surface()
-    if tela is None:
-        tela = pygame.display.set_mode((LARGURA, ALTURA))
+    tela_exibicao = tela_externa or pygame.display.get_surface()
+    if tela_exibicao is None:
+        tela_exibicao = pygame.display.set_mode((LARGURA, ALTURA))
         pygame.display.set_caption("CINMON")
 
+    tela = pygame.Surface((LARGURA, ALTURA))
     relogio = relogio_externo or pygame.time.Clock()
     carregar_recursos()
 
@@ -670,6 +683,20 @@ def executar_batalha(
                 em_batalha = False
 
             if evento.type == pygame.KEYDOWN:
+                if evento.key in (
+                    pygame.K_RETURN,
+                    pygame.K_ESCAPE,
+                    pygame.K_UP,
+                    pygame.K_DOWN,
+                    pygame.K_LEFT,
+                    pygame.K_RIGHT,
+                    pygame.K_w,
+                    pygame.K_a,
+                    pygame.K_s,
+                    pygame.K_d,
+                ):
+                    tocar_som_botao()
+
                                 # --- INTRODUÇÃO DO TREINADOR ---
                 if tela_atual == "intro_treinador":
 
@@ -1126,6 +1153,7 @@ def executar_batalha(
                     if tela_atual in ("mensagem", "fim_batalha"):
                         desenhar_texto("ENTER: CONTINUAR", (700, 500), (255, 255, 255), fonte_pequena)
 
+        pygame.transform.scale(tela, tela_exibicao.get_size(), tela_exibicao)
         pygame.display.flip()
         relogio.tick(60)
 
