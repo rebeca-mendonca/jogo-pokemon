@@ -7,12 +7,12 @@ diretorio_raiz = os.path.dirname(diretorio_classes)
 
 
 class Npc(pygame.sprite.Sprite):
-    def __init__(self, id_personagem, dados_personagem, nome, posicao):
+    def __init__(self, id_personagem, dados_personagem, nome, posicao,escala):
         pygame.sprite.Sprite.__init__(self)
         caminho_imagem = os.path.join(diretorio_raiz,'assets', 'imagens', 'personagens', nome)
         sprite_sheet = pygame.image.load(caminho_imagem).convert_alpha()
         self.image = sprite_sheet
-        self.image = pygame.transform.scale(self.image, (64*1.5, 64*1.5))
+        self.image = pygame.transform.scale(self.image, escala)
         self.rect = self.image.get_rect()
         self.rect.center = posicao #coordenada
 
