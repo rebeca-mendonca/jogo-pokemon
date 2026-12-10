@@ -7,7 +7,8 @@ DADOS_NPCS = {
             ],
             'pegou_maleta': [
                 'Você encontrou minha maleta!! Muito obrigado!',
-                'Abra a maleta e escolha um dos 3 CinMons para ser seu parceiro',
+                'Abra a maleta e escolha um dos 3 CinMons para ser seu parceiro'],
+            'abriu_maleta': [
                 'Ótima escolha! A passagem para os blocos do CIn já está liberada.',
                 'Use suas CInballs para capturar novos CInMons!'
             ]
@@ -70,10 +71,31 @@ DADOS_NPCS = {
               'E que o Lyoda ativou ele lá no Grad 5 para controlar todos os CInMons do Centro!'  
             ]
         }
+    },
+    'NpcRaissa': {
+        'nome': 'Raissa',
+        'dialogo': {
+            'padrao': [
+                'Parado aí! Ninguém passa pelo Bloco E sem autorização da Equipe CInistra!',
+                'Aquele novato escondido ali atrás já deu com a língua nos dentes sobre o Dikastis?',
+                'Não importa — você não vai chegar perto do Grad 5 para atrapalhar o Prof. Lyoda!'
+            ]
+        }
+    },
+    'NpcProfVilao': {
+        'nome': 'Lyoda',
+        'dialogo': {
+            'padrao': [
+                'Então você conseguiu passar pela Raissa e chegou até o Grad 5... ',
+                'Impressionante, mas inútil!',
+                'Com o poder do Dikastis conectado à rede do CIn, eu controlo cada bit e cada CInMon deste instituto.',
+                'Prepare-se para receber um "Wrong Answer" definitivo!'
+            ]
+        }
     }
 }
 
-INICIAIS_MALETA = ['Charcabrás', 'Teuthis', 'Largatixe']
+INICIAIS_MALETA = ['Charcabrás', 'Teuthis', 'Lagartixe']
 
 DADOS_CINMONS = {
     # Exclusivos da maleta (não aparecem na captura)
