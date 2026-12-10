@@ -1,4 +1,3 @@
-<img width="1454" height="804" alt="image (2)" src="https://github.com/user-attachments/assets/990f7468-74ed-414b-8e89-e2e9520a4212" />
 # CInMons: Destino Cinistro
 
 Projeto desenvolvido para a disciplina de Introdução à Programação do Centro de
