@@ -1,3 +1,4 @@
+<img width="1454" height="804" alt="image (2)" src="https://github.com/user-attachments/assets/990f7468-74ed-414b-8e89-e2e9520a4212" />
 # CInMons: Destino Cinistro
 
 Projeto desenvolvido para a disciplina de Introdução à Programação do Centro de
@@ -271,3 +272,7 @@ json
 random
 
 ## 9. Sistema em Funcionamento
+<img width="1456" height="821" alt="imageg 3" src="https://github.com/user-attachments/assets/aa6875d9-8bc0-42d3-b43c-0b30aff568ac" />
+<img width="1454" height="804" alt="image (2)" src="https://github.com/user-attachments/assets/cffb74df-1fd4-4eba-bf6d-b2dba045586a" />
+<img width="1456" height="820" alt="image (4" src="https://github.com/user-attachments/assets/9dea8314-1644-4784-928a-165606545ca5" />
+
