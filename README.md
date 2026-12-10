@@ -65,14 +65,47 @@ python main.py
 ## 5. Arquivos
 
 ```text
-CINMON/
-├── main.py
-├── requirements.txt
+```CINMON/ Destino CInistro
+│
+├── assets
+│    ├── imagens
+│    │    ├── background
+│    │    ├── cenarios
+│    │    ├── cinmons
+│    │    ├── itens
+│    │    ├── personagens
+│    │    └── CInmon
+│    └── sons
+├── batalha
+│    ├── main.py
+│    └── save_cinmon.json
+│
+├── classes
+│    ├── colisoes
+│    │    ├── colisao.py
+│    │    └── obstaculos.py
+│    ├── batalha.py
+│    ├── cindex.py
+│    ├── coletaveis.py
+│    ├── dados_npc.py
+│    ├── dialogo.py
+│    ├── entidades_npc.py
+│    ├── equipe_cinmon.py
+│    ├── jogador.py
+│    ├── maleta.py
+│    ├── mapa.py
+│    ├── mochila.py
+│    ├── npc.py
+│    ├── travas.py
+│    └── ui_telas.py
+│
+├── utils
+│    └── helpers.py
+│
+├── .gitignore
 ├── README.md
-└── assets/
-    └── cinmons/
-        ├── charcara_costas.png
-        └── vampteuth_frente.png
+├── constants.py
+└── main.py```
 ```
 
 Os fundos quadriculados/brancos das imagens de origem foram removidos nas bordas
@@ -95,7 +128,7 @@ estável, vamos adaptar o loop principal para o modo assíncrono exigido pelo
 Pygbag e preparar a publicação. O GitHub guarda o código; GitHub Pages hospeda
 os arquivos web gerados, não executa Python/Pygame diretamente.
 
-## Bibliotecas utilizada
+## 8. Bibliotecas utilizada
 
 pygame (pygame-ce)
 sys
@@ -103,3 +136,5 @@ os
 pathlib
 json
 random
+
+## 9. Sistema em Funcionamento
