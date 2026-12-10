@@ -277,7 +277,6 @@ def iniciar_batalha_selvagem(cinmon_sprite, posicao_retorno=None):
             inicial=inicial_escolhido,
             tela_externa=tela,
             relogio_externo=clock,
-            mochila_compartilhada=mochila,
         )
     finally:
         if rodando:

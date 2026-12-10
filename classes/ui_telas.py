@@ -65,7 +65,7 @@ class GerenciadorTelas:
         self.personagens = [
             {
                 "id": "masculino",
-                "sprite": self.carregar_imagem_personagem(pasta_pers / "sekecao_personagem1.png"),
+                "sprite": self.carregar_imagem_personagem(pasta_pers / "selecao_personagem1.png"),
                 "cor_placeholder": (75, 145, 220),
             },
             {

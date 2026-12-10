@@ -5,9 +5,11 @@ class TelaEquipeCinmon:
     ACOES = ("SUMÁRIO", "ITEM", "CANCELAR")
     LIMITE_EQUIPE = 6
 
-    def __init__(self, equipe, pokedex, mochila=None):
+    def __init__(self, equipe, pokedex, mochila=None, modo_batalha=False):
         self.equipe = equipe
         self.mochila = mochila
+        self.modo_batalha = modo_batalha
+        self.cancelamento_bloqueado = False
         self.sprites = {
             registro["nome"]: registro["sprite"]
             for registro in pokedex.registros
@@ -67,6 +69,8 @@ class TelaEquipeCinmon:
             return None
 
         if evento.key == pygame.K_ESCAPE:
+            if self.cancelamento_bloqueado:
+                return None
             return "fechar"
         if self.equipe and evento.key in (pygame.K_UP, pygame.K_w):
             self.selecao = (self.selecao - 1) % min(
@@ -79,6 +83,8 @@ class TelaEquipeCinmon:
             )
             self.mensagem = ""
         elif self.equipe and evento.key in (pygame.K_RETURN, pygame.K_SPACE):
+            if self.modo_batalha:
+                return "selecionar"
             self.menu_acao = True
             self.selecao_acao = 0
             self.mensagem = ""
@@ -89,6 +95,14 @@ class TelaEquipeCinmon:
         self.selecionando_alvo = True
         self.menu_acao = False
         self.modo_sumario = False
+        self.mensagem = ""
+
+    def iniciar_selecao_batalha(self, cancelamento_bloqueado=False):
+        self.selecao = 0
+        self.menu_acao = False
+        self.modo_sumario = False
+        self.selecionando_alvo = False
+        self.cancelamento_bloqueado = cancelamento_bloqueado
         self.mensagem = ""
 
     def obter_cinmon_selecionado(self):
@@ -246,17 +260,22 @@ class TelaEquipeCinmon:
             texto = self.mensagem
         elif self.selecionando_alvo:
             texto = "Escolha o CinMon para usar a poção."
+        elif self.modo_batalha:
+            texto = "Escolha o CinMon que vai entrar em batalha."
         elif self.equipe:
             texto = f"O que fazer com {self.equipe[self.selecao]['especie']}?"
         else:
             texto = "Sua equipe de CinMons aparecerá aqui."
         tela.blit(fonte_info.render(texto, True, (35, 45, 50)), (caixa.x + 22, caixa.y + 26))
 
-        instrucao = (
-            "W/S: escolher alvo    ENTER: usar    ESC: cancelar"
-            if self.selecionando_alvo
-            else "W/S ou setas: selecionar    ENTER: confirmar    ESC: voltar"
-        )
+        if self.selecionando_alvo:
+            instrucao = "W/S: escolher alvo    ENTER: usar    ESC: cancelar"
+        elif self.modo_batalha:
+            instrucao = "W/S ou setas: selecionar    ENTER: trocar"
+            if not self.cancelamento_bloqueado:
+                instrucao += "    ESC: voltar"
+        else:
+            instrucao = "W/S ou setas: selecionar    ENTER: confirmar    ESC: voltar"
         dica = fonte_pequena.render(
             instrucao,
             True,
