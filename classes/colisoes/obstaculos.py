@@ -18,7 +18,7 @@ OBSTACULOS = {'bloco_a': [pygame.Rect(234,742,56,93)], #lixeira
                         pygame.Rect(48,439,38,122), #coissa marrom q parece um baú
                         pygame.Rect(63,325,59,78) #lixeira  
                        ],
-             'cin': [pygame.Rect(269,799,362,376), #buraco preto de baixo
+             'cin': [pygame.Rect(269,810,362,376), #buraco preto de baixo
                     pygame.Rect(33,83,62,96), #buraco pequeno de cima
                     pygame.Rect(119,45,216,84), #parte vermelha do lado do buraco pequeno
                     pygame.Rect(317,47,807,355), #buraco grandão de cima
