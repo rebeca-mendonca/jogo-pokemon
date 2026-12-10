@@ -1,6 +1,5 @@
 import pygame
 import sys
-# Use the import-safe battle module; classes.batalha starts a loop on import.
 from batalha import main as batalha
 import random
 from pathlib import Path
@@ -33,16 +32,6 @@ TRILHAS = {
     "aventura": BASE_DIR / "assets" / "sons" / "Rota da Aventura 8-Bit (Calm).mp3",
     "batalha": BASE_DIR / "assets" / "sons" / "Intense 8-Bit Battle.mp3",
 }
-
-SOM_COLETA = pygame.mixer.Sound(
-    str(BASE_DIR / "assets" / "sons" / "Quick_pop_sound.mp3")
-)
-
-SOM_BOTAO = pygame.mixer.Sound(
-    str(BASE_DIR / "assets" / "sons" / "Button_click.mp3")
-)
-SOM_BOTAO.set_volume(0.2)
-
 trilha_atual = None
 
 
@@ -52,10 +41,12 @@ def tocar_trilha(nome):
     if trilha_atual == caminho and pygame.mixer.music.get_busy():
         return
 
+
     pygame.mixer.music.load(str(caminho))
-    pygame.mixer.music.set_volume(0.2)
     pygame.mixer.music.play(-1)
     trilha_atual = caminho
+
+
 
 
 def atualizar_trilha_do_estado():
@@ -63,88 +54,6 @@ def atualizar_trilha_do_estado():
         tocar_trilha("inicio")
     else:
         tocar_trilha("aventura")
-
-def tocar_som_interface(evento):
-    if evento.type == pygame.KEYDOWN:
-        tecla = evento.key
-
-        if estado_jogo == "TELA_INICIAL":
-            deve_tocar = tecla in (pygame.K_RETURN, pygame.K_SPACE, pygame.K_ESCAPE)
-        elif estado_jogo == "PLACA_CIN":
-            deve_tocar = tecla in (
-                pygame.K_LEFT,
-                pygame.K_RIGHT,
-                pygame.K_RETURN,
-                pygame.K_ESCAPE,
-            )
-        elif estado_jogo == "HISTORIA_INICIAL":
-            deve_tocar = tecla in (pygame.K_RETURN, pygame.K_SPACE)
-        elif estado_jogo == "MAPA":
-            deve_tocar = tecla == pygame.K_i
-            deve_tocar = deve_tocar or (
-                tecla == pygame.K_ESCAPE
-                and not arvore_dialogo
-                and not seletor_maleta.aberto
-            )
-            deve_tocar = deve_tocar or (
-                arvore_dialogo
-                and tecla in (pygame.K_SPACE, pygame.K_ESCAPE)
-            )
-            deve_tocar = deve_tocar or (
-                seletor_maleta.aberto
-                and tecla
-                in (
-                    pygame.K_LEFT,
-                    pygame.K_RIGHT,
-                    pygame.K_a,
-                    pygame.K_d,
-                    pygame.K_SPACE,
-                )
-            )
-        elif estado_jogo in (
-            "MOCHILA",
-            "CINDEX",
-            "EQUIPE_CINMON",
-            "MENU_PAUSA",
-            "GUIA_PAUSA",
-        ):
-            deve_tocar = tecla in (
-                pygame.K_UP,
-                pygame.K_DOWN,
-                pygame.K_LEFT,
-                pygame.K_RIGHT,
-                pygame.K_w,
-                pygame.K_a,
-                pygame.K_s,
-                pygame.K_d,
-                pygame.K_RETURN,
-                pygame.K_SPACE,
-                pygame.K_ESCAPE,
-            )
-        else:
-            deve_tocar = False
-
-        if deve_tocar:
-            SOM_BOTAO.play()
-    elif evento.type == pygame.MOUSEBUTTONDOWN and evento.button == 1:
-        clicou_botao = False
-        if estado_jogo == "TELA_INICIAL":
-            clicou_botao = ui.botao_jogar.collidepoint(evento.pos)
-        elif estado_jogo == "PLACA_CIN":
-            clicou_botao = (
-                ui.botao_voltar.collidepoint(evento.pos)
-                or ui.btn_confirmar_pers.collidepoint(evento.pos)
-                or any(card.collidepoint(evento.pos) for card in ui.cards_personagem)
-            )
-        elif estado_jogo == "GUIA_PAUSA":
-            clicou_botao = (
-                ui.btn_voltar_pag.collidepoint(evento.pos)
-                or ui.btn_avancar_pag.collidepoint(evento.pos)
-            )
-
-        if clicou_botao:
-            SOM_BOTAO.play()
-
 
 mochila = Mochila()
 pokedex = Pokedex()
@@ -180,29 +89,18 @@ def carregar_sprite(caminho, tamanho):
     img = pygame.image.load(str(arq)).convert_alpha()
     return pygame.transform.scale(img, tamanho)
 
-
-ui = GerenciadorTelas()
-jogador = Jogador()
-mapa = Mapa()
-estado_jogo = "TELA_INICIAL"
-origem_mochila = "MAPA"
-
 MAPA_W = mapa.map_width
 MAPA_H = mapa.map_height
 
+def normalizar_especie(nome):
+    aliases = {
+        "Largatixe": "Lagartixe",
+        "Foguara": "Foguará",
+    }
+    return aliases.get(nome, nome)
 
 def pos_no_mapa(rx, ry):
     return (int(MAPA_W * rx), int(MAPA_H * ry))
-
-
-def pos_aleatoria_estacionamento(ocupadas=()):
-    while True:
-        rx = random.uniform(0.07, 0.20)
-        ry = random.uniform(0.28, 0.74)
-        pos = pos_no_mapa(rx, ry)
-        if all(abs(pos[0] - x) > 80 or abs(pos[1] - y) > 80 for x, y in ocupadas):
-            return pos
-
 
 sprites_colisao = pygame.sprite.Group()
 sprites_personagens = pygame.sprite.Group()
@@ -291,7 +189,6 @@ trava = TravaHistoria(
     mensagem_aviso='Ei! Venha falar comigo antes de entrar no estacionamento!'
 )
 
-# 1. Bloqueia a passagem entre os dois gramados (entrada do Bloco A)
 trava_bloco_a = TravaHistoria(
     pos=pos_no_mapa(0.48, 0.31),
     superficie=pygame.Surface((95, 45), pygame.SRCALPHA),
@@ -311,7 +208,6 @@ trava_bloco_e = TravaHistoria(
     mensagem_aviso='Ei! É perigoso ir para o Bloco E sem um CInMon!'
 )
 
-# 3. Bloqueia o corredor superior dentro do Bloco A (que leva ao Grad 5) até vencer a Raissa
 trava_grad_5 = TravaHistoria(
     pos=(0, 0),
     superficie=pygame.Surface((130, 50), pygame.SRCALPHA),
@@ -321,20 +217,10 @@ trava_grad_5 = TravaHistoria(
     mensagem_aviso='O acesso ao Grad 5 está interditado! Derrote a Monitora Raissa no Bloco E primeiro.'
 )
 
-
-pos_flormaja = pos_aleatoria_estacionamento()
-pos_furia = pos_aleatoria_estacionamento([pos_flormaja])
-
 coletaveis_por_cenario = {
     cenario_atual: [
         {'id': 'pocao_cin_1',   'tipo': 'pocao',   'nome': 'Poção',   'sprite': "assets/imagens/itens/pocao.png",     'tam': (32, 32), 'pos': pos_no_mapa(0.34, 0.40), 'categoria': 'item', 'nivel': 1},
-        {'id': 'cinball_cin_1', 'tipo': 'cinball', 'nome': 'CInball', 'sprite': "assets/imagens/itens/cinbaball.png", 'tam': (32, 32), 'pos': pos_no_mapa(0.70, 0.80), 'categoria': 'item', 'nivel': 1},
-        {'id': 'flormaja_cin',  'tipo': DADOS_CINMONS['Flormaja']['tipo'], 'nome': 'Flormaja', 'sprite': "assets/imagens/cinmons/flormaja_frente.png", 'tam': (48, 48), 'pos': pos_flormaja, 'categoria': 'cinmon', 'nivel': 5},
-        {'id': 'furia_cin',     'tipo': DADOS_CINMONS['Fúria']['tipo'],    'nome': 'Fúria',    'sprite': "assets/imagens/cinmons/furia_frente.png",  'tam': (48, 48), 'pos': pos_furia,    'categoria': 'cinmon', 'nivel': 6},
-    ],
-    'bloco_e': [
-        {'id': 'foguara_bloco_e', 'tipo': DADOS_CINMONS['Foguara']['tipo'], 'nome': 'Foguará', 'sprite': "assets/imagens/cinmons/foguara_frente.png", 'tam': (48, 48), 'pos': (620, 410), 'categoria': 'cinmon', 'nivel': 7},
-    ]
+        {'id': 'cinball_cin_1', 'tipo': 'cinball', 'nome': 'CInball', 'sprite': "assets/imagens/itens/cinbaball.png", 'tam': (32, 32), 'pos': pos_no_mapa(0.70, 0.80), 'categoria': 'item', 'nivel': 1}]
 }
 
 icones_iniciais = {
@@ -391,7 +277,7 @@ def sincronizar_inventario_da_mochila():
     inventario['pocao'] = mochila.itens["Pocao"]["quantidade"]
 
 
-def iniciar_batalha_selvagem(cinmon_sprite, posicao_retorno=None):
+def iniciar_batalha_selvagem(cinmon_sprite = None, posicao_retorno=None):
     global rodando
 
     if not equipe_jogador:
@@ -401,13 +287,19 @@ def iniciar_batalha_selvagem(cinmon_sprite, posicao_retorno=None):
     bloquear_jogador()
     sincronizar_mochila_para_batalha()
 
-    especie_adv = cinmon_sprite.nome
-    if especie_adv not in batalha.especies_cinmon:
-        mostrar_aviso(f"Espécie {especie_adv} não cadastrada na batalha!")
-        return
+    if cinmon_sprite is not None:
+        especie_adv = cinmon_sprite.nome
+        if especie_adv not in batalha.especies_cinmon:
+            mostrar_aviso(f"Espécie {especie_adv} não cadastrada na batalha!")
+            return
 
-    adversarios = [batalha.criar_cinmon(especie_adv, cinmon_sprite.nivel)]
+        adversarios = [batalha.criar_cinmon(especie_adv, cinmon_sprite.nivel)]
 
+    else:
+        adversarios = batalha.criar_equipe_selvagem(equipe_jogador[0]["nivel"])
+
+
+    nome_adv = adversarios[0]["especie"]
     tocar_trilha("batalha")
     try:
         resultado = batalha.executar_batalha(
@@ -423,21 +315,22 @@ def iniciar_batalha_selvagem(cinmon_sprite, posicao_retorno=None):
             atualizar_trilha_do_estado()
 
     sincronizar_mochila_do_combate()
+    mapa.ultimo_encontro = pygame.time.get_ticks()
 
     if resultado == "sair":
         rodando = False
     elif resultado in ("captura", "vitoria"):
-        if resultado == "captura":
-            SOM_COLETA.play()
-        if hasattr(cinmon_sprite, 'id_spawn'):
-            coletados_ids.add(cinmon_sprite.id_spawn)
-        cinmon_sprite.kill()
-        if resultado == "captura":
-            mostrar_aviso(f"{cinmon_sprite.nome} foi capturado!")
-        else:
-            mostrar_aviso(f"Você derrotou {cinmon_sprite.nome} selvagem!")
+        if cinmon_sprite is not None:
+            if hasattr(cinmon_sprite, 'id_spawn'):
+                coletados_ids.add(cinmon_sprite.id_spawn)
+            cinmon_sprite.kill()
+            if resultado == "captura":
+                mostrar_aviso(f"{nome_adv} foi capturado!")
+            else:
+                mostrar_aviso(f"Você derrotou {nome_adv} selvagem!")
     elif resultado == "fuga":
-        cinmons_fugidos.add(cinmon_sprite)
+        if cinmon_sprite is not None:
+            cinmons_fugidos.add(cinmon_sprite)
         if posicao_retorno is not None:
             jogador.player_x, jogador.player_y = posicao_retorno
         mostrar_aviso("Você fugiu da batalha!")
@@ -693,8 +586,6 @@ while rodando:
         if evento.type == pygame.QUIT:
             rodando = False
 
-        tocar_som_interface(evento)
-
         if estado_jogo == "TELA_INICIAL":
             acao_tela_inicial = ui.eventos_tela_inicial(evento)
             if acao_tela_inicial == "SAIR":
@@ -727,10 +618,7 @@ while rodando:
                 abrir_mochila("MAPA")
 
             if arvore_dialogo:
-                if evento.type == pygame.KEYDOWN and evento.key in (
-                    pygame.K_SPACE,
-                    pygame.K_ESCAPE,
-                ):
+                if evento.type == pygame.KEYDOWN and evento.key == pygame.K_SPACE:
                     arvore_dialogo.avancar()
 
             elif seletor_maleta.aberto:
@@ -833,21 +721,12 @@ while rodando:
                             )
                             antes_vivos = list(itens_chao)
                             mensagem = tentativa_coletar(rect_jogador, itens_chao, inventario, {})
-                            
-                            coletou_item = False
                             for item_sprite in antes_vivos:
-                                if not item_sprite.alive():
-                                    coletou_item = True
-                                    if hasattr(item_sprite, 'id_spawn'):
-                                        coletados_ids.add(item_sprite.id_spawn)
-                            
-                            if coletou_item:
-                                SOM_COLETA.play()
-                            
+                                if not item_sprite.alive() and hasattr(item_sprite, 'id_spawn'):
+                                    coletados_ids.add(item_sprite.id_spawn)
                             if mensagem:
                                 sincronizar_mochila_para_batalha()
                                 mostrar_aviso(mensagem)
-
         elif estado_jogo == "MOCHILA":
             acao_item = mochila.processar_evento(evento)
             if acao_item == "fechar":
@@ -952,6 +831,11 @@ while rodando:
 
         mapa.atualizar(jogador)
         sincronizar_cenario(mapa.cenario_atual)
+
+        if equipe_jogador and not arvore_dialogo and not seletor_maleta.aberto:
+            if mapa.encontro_mato_alto(jogador, (pos_anterior_x, pos_anterior_y)):
+                iniciar_batalha_selvagem()
+        
         mapa.desenhar(tela, jogador) #camera / desenho
 
         desenhar_com_camera(tela, sprites_objetos_mapa, mapa)
