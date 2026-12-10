@@ -101,3 +101,5 @@ pygame (pygame-ce)
 sys
 os
 pathlib
+json
+random
