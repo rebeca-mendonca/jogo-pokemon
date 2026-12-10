@@ -51,16 +51,16 @@ direcoes = ['down', 'right', 'up', 'left']
 cenario_atual = 'cin' #cenario inicial do jogo
 
 cenarios = {'cin': {'imagem': 'assets/imagens/cenarios/mapa_cin.png',
-                    'escala': 1.5, 
+                    'escala': 1.5,
                     #indo para o...
                     'spawns': {'bloco_a': (600, 850), 'bloco_e': (400, 200)},
                     'limites': {'left': 70, 'right': 1700, 'top': 140, 'bottom': 1700},
                     'portas': {'bloco_a': {'desenho_porta': pygame.Rect(825, 640, 125, 35),
-                                           'destino': 'bloco_a'}, 
+                                           'destino': 'bloco_a'},
                                 'bloco_e': {'desenho_porta': pygame.Rect(580, 1200, 165, 40),
                                             'destino': 'bloco_e'}}
                 },
-                
+               
             'bloco_a': {'imagem': 'assets/imagens/cenarios/bloco_a.png',
                         'escala': 0.9,
                         #indo para o ...
@@ -88,6 +88,22 @@ cenarios = {'cin': {'imagem': 'assets/imagens/cenarios/mapa_cin.png',
                         'limites': {'left': 80, 'right': 1175, 'top': 250, 'bottom': 615},
                        'portas': {'bloco_a': {'desenho_porta': pygame.Rect(120, 610, 110, 20),
                                             'destino': 'bloco_a',}}}}
+
+MATO_ALTO = {'bloco_a': [pygame.Rect(100,50,340,340),#grama alta no lado superior esquerdo
+                            pygame.Rect(1100,50,200,480)],#grama alta no lado superior direito
+                           
+              'cin': [pygame.Rect(59, 1110, 200, 200),#mato no canto inferior esquerdo do mapa
+                     pygame.Rect(210,83,90,148),#mato no canto superior esquerdo, o da direita
+                     pygame.Rect(59,670,66,80),#mato na parte central do estacionamento
+                     pygame.Rect(59,190,65,60)],#mato no canto superior esquerdo, o da esquerda
+
+            'bloco_e': [],
+            'grad_5': []
+              }
+
+
+INTERVALO_ENCONTRO = 5000
+CHANCE_ENCONTRO = 0.10
 
 #cards da selecao de personagem
 TAM_CARD = 100
