@@ -1,3 +1,4 @@
+<img width="1599" height="899" alt="WhatsApp Image 2026-12-10 at 09 47 47" src="https://github.com/user-attachments/assets/a47401c8-5aba-47ab-919e-9483879afb56" />
 # CInMons: Destino Cinistro
 
 Projeto desenvolvido para a disciplina de Introdução à Programação do Centro de
@@ -148,7 +149,11 @@ tiver permanecido, podemos ajustar a máscara.
 
 ## Capturas de tela
 Sistema em Funcionamento
-
+<img width="1599" height="899" alt="a" src="https://github.com/user-attachments/assets/373e868a-e210-44c3-819e-0127ae30ca8c" />
+<img width="1599" height="899" alt="b" src="https://github.com/user-attachments/assets/b48db677-34fd-4f6b-a7fe-f1ade73c21a7" />
+<img width="1599" height="899" alt="c" src="https://github.com/user-attachments/assets/d1c4c2e0-e110-487d-9557-6cddb796e327" />
+<img width="1599" height="899" alt="d" src="https://github.com/user-attachments/assets/17c6e67a-dccb-43d7-a0e1-a1b569f681ce" />
+<img width="1599" height="899" alt="e" src="https://github.com/user-attachments/assets/c4e522bb-e373-4055-a0a6-a5f7d19ea10d" />
 <img width="1456" height="821" alt="imageg 3" src="https://github.com/user-attachments/assets/aa6875d9-8bc0-42d3-b43c-0b30aff568ac" />
 <img width="1454" height="804" alt="image (2)" src="https://github.com/user-attachments/assets/cffb74df-1fd4-4eba-bf6d-b2dba045586a" />
 <img width="1456" height="820" alt="image (4" src="https://github.com/user-attachments/assets/9dea8314-1644-4784-928a-165606545ca5" />
