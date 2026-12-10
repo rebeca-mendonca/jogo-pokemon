@@ -1,21 +1,22 @@
 {
-  "inicial_escolhido": "Charcabrás",
+  "inicial_escolhido": "Teuthis",
   "equipe_jogador": [
     {
-      "especie": "Charcabrás",
+      "especie": "Teuthis",
       "nivel": 5,
       "xp": 0.0,
-      "hp_max": 30,
-      "hp": 30,
+      "hp_max": 32,
+      "hp": 32,
       "qr_ataques": [
         25,
-        20
+        20,
+        10
       ]
     }
   ],
   "pc_cinmons": [],
   "itens_mochila": {
     "Pocao": 0,
-    "Cinballs": 6
+    "Cinballs": 5
   }
 }
